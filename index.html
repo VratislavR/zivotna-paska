@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Životná páska — finančný simulátor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0E211D;
+  --panel:#14302A;
+  --panel2:#1B3A33;
+  --line:#2A5148;
+  --paper:#EFE8DA;
+  --muted:#8CA79E;
+  --gold:#E8B33A;
+  --coral:#E4664A;
+  --mint:#6FD3A5;
+  --sky:#7FB3D5;
+  --display:'Anton', 'Arial Narrow', Impact, sans-serif;
+  --body:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+  --r:4px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--body);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+
+/* ---------- typografia ---------- */
+h1,h2,h3{margin:0;font-weight:600}
+.display{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;font-weight:400;line-height:.95}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- hlavička ---------- */
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:18px;flex-wrap:wrap}
+.masthead h1{font-family:var(--display);font-size:clamp(30px,6vw,46px);text-transform:uppercase;line-height:.9;letter-spacing:.01em}
+.masthead h1 span{color:var(--gold)}
+.stamp{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+.stamp b{color:var(--paper);font-weight:600}
+
+/* ---------- signature: životná páska ---------- */
+.ribbon{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 6px;margin-bottom:14px}
+.ribbon-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:10px;flex-wrap:wrap}
+.ribbon svg{display:block;width:100%;height:auto}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.kpi .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.kpi .val{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:-.02em}
+.kpi .sub{font-size:11px;color:var(--muted)}
+.pos{color:var(--mint)} .neg{color:var(--coral)} .acc{color:var(--gold)}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1.25fr .95fr;gap:14px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-family:var(--display);text-transform:uppercase;font-size:22px;font-weight:400;letter-spacing:.01em;margin-bottom:8px}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:var(--mono);margin:14px 0 8px}
+.card h3:first-child{margin-top:0}
+
+/* ---------- tlačidlá ---------- */
+button{font-family:var(--body);font-size:14px;cursor:pointer;border-radius:var(--r);border:1px solid var(--line);background:var(--panel2);color:var(--paper);padding:9px 14px;transition:background .12s,border-color .12s,transform .06s}
+button:hover{background:#22463D;border-color:var(--muted)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:not-allowed}
+.btn-main{background:var(--gold);color:#12241F;border-color:var(--gold);font-weight:600;padding:12px 20px;font-size:15px}
+.btn-main:hover{background:#f3c356;border-color:#f3c356}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;line-height:1.35}
+.opt b{display:block;font-weight:600;margin-bottom:2px}
+.opt small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:6px 10px}
+.chip.on{background:var(--mint);color:#12241F;border-color:var(--mint);font-weight:600}
+
+/* ---------- rozpočet ---------- */
+.slider-row{margin-bottom:10px}
+.slider-row label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.slider-row label .v{font-family:var(--mono);color:var(--gold)}
+input[type=range]{width:100%;accent-color:var(--gold);height:22px}
+.hint{font-size:12px;color:var(--muted);line-height:1.4}
+.freebar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;display:flex;margin:6px 0 4px}
+.freebar i{display:block;height:100%}
+
+/* ---------- tabuľka / prehľad ---------- */
+.rows{font-family:var(--mono);font-size:13px}
+.rows div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted var(--line)}
+.rows div:last-child{border-bottom:0}
+.rows span:first-child{color:var(--muted);font-family:var(--body);font-size:13px}
+
+/* ---------- udalosť ---------- */
+.event-tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border-radius:2px;background:var(--panel2);color:var(--gold);margin-bottom:8px}
+.lesson{border-left:3px solid var(--gold);background:rgba(232,179,58,.08);padding:10px 12px;margin-top:12px;font-size:13.5px}
+.lesson b{color:var(--gold);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:3px}
+
+/* ---------- denník ---------- */
+.log{max-height:230px;overflow-y:auto;font-size:13px;font-family:var(--mono)}
+.log p{margin:0 0 5px;padding-left:52px;text-indent:-52px;color:var(--muted)}
+.log p b{color:var(--paper);font-weight:400}
+.log p .y{color:var(--gold);display:inline-block;width:44px;text-indent:0}
+
+/* ---------- štart ---------- */
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
+.scen button{text-align:left;padding:14px;height:100%}
+.scen b{display:block;font-family:var(--display);font-size:19px;text-transform:uppercase;font-weight:400;letter-spacing:.01em;margin-bottom:6px}
+.scen small{color:var(--muted);font-size:12.5px;line-height:1.4;display:block}
+.lead{font-size:16px;max-width:62ch;color:#DCD4C4}
+
+/* ---------- modál ---------- */
+.backdrop{position:fixed;inset:0;background:rgba(6,16,14,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:var(--panel);border:1px solid var(--muted);border-radius:var(--r);padding:20px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto}
+
+/* ---------- záver ---------- */
+.grade{font-family:var(--display);font-size:clamp(60px,16vw,120px);line-height:.85;color:var(--gold)}
+/* ---------- ovládanie: celá obrazovka, hudba, návod ---------- */
+.controls{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.controls button{padding:6px 10px;font-size:13px}
+.controls button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.navod{position:fixed;inset:0;z-index:100}
+.navod-svetlo{position:absolute;border-radius:var(--r);box-shadow:0 0 0 9999px rgba(6,16,14,.82),0 0 0 2px var(--gold) inset;transition:all .35s cubic-bezier(.3,.8,.3,1);pointer-events:none}
+.navod-bublina{position:absolute;width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--muted);border-radius:var(--r);padding:16px 18px;box-shadow:0 20px 60px #0008;transition:left .35s,top .35s}
+.navod-bublina small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.navod-bublina h3{margin:4px 0 6px;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:22px;color:var(--gold)}
+.navod-bublina p{margin:0 0 12px;line-height:1.5}
+.navod-bublina .btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.navod-bublina .primary{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="masthead">
+    <h1 class="display">Životná<br><span>páska</span></h1>
+    <div>
+      <div class="stamp" id="stamp">finančný simulátor · slovenské reálie 2026</div>
+      <div class="controls">
+        <button id="btn-navod" title="Spustiť návod">? Návod</button>
+        <button id="btn-hudba" aria-pressed="false" title="Zapnúť alebo vypnúť hudbu">♪ Hudba</button>
+        <button id="btn-cela" aria-pressed="false" aria-label="Celá obrazovka" title="Celá obrazovka">⛶</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ŠTART -->
+  <section id="screen-start">
+    <div class="card">
+      <p class="eyebrow">Ako to funguje</p>
+      <h2 class="display" style="font-size:26px;margin:6px 0 10px">Jedno kolo = jeden rok života</h2>
+      <p class="lead">Každý rok rozdelíš peniaze, ktoré ti zostanú, medzi rezervu, investície a život. Potom prídu udalosti — porucha auta, strata práce, dedičstvo, prepad trhu, podvodná SMS — a ty znášaš dôsledky svojich starších rozhodnutí. Hra končí v 65 rokoch.</p>
+      <p class="lead" style="margin-top:8px">Sleduj <b>čistý majetok</b> a <b class="acc">pasívny príjem</b>. Po ceste plníš termínované ciele: vlastné bývanie do 40, rezerva do 50, finančná nezávislosť do 65.</p>
+      <h3>Vyber si štart a povolanie</h3>
+      <div class="scen" id="scenarios"></div>
+      <div id="roles"></div>
+      <h3>Náhodné číslo (seed)</h3>
+      <p class="hint" style="margin-bottom:8px">Rovnaký seed = rovnaké udalosti a rovnaké výnosy trhu. Tak si vieš otestovať dva rôzne prístupy na presne rovnakom živote.</p>
+      <input id="seedInput" class="num" style="background:var(--panel2);border:1px solid var(--line);color:var(--paper);padding:8px 10px;border-radius:var(--r);width:140px;font-family:var(--mono)" value="">
+      <button onclick="document.getElementById('seedInput').value=Math.floor(Math.random()*999999)">Zmeniť</button>
+    </div>
+  </section>
+
+  <!-- HRA -->
+  <main id="screen-game" hidden>
+    <div class="ribbon">
+      <div class="ribbon-head">
+        <span class="eyebrow">Životná páska — čistý majetok 18 → 65</span>
+        <span class="eyebrow" id="ribbonNote"></span>
+      </div>
+      <svg id="ribbonSvg" viewBox="0 0 960 132" role="img" aria-label="Vývoj čistého majetku v čase"></svg>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="cols">
+      <div>
+        <div class="card" id="stage"></div>
+        <div class="card">
+          <h3 style="margin-top:0">Denník</h3>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" id="budget"></div>
+        <div class="card" id="assets"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ZÁVER -->
+  <section id="screen-end" hidden></section>
+</div>
+<div id="modal-root"></div>
+
+<script>
+/* ============================================================
+   POMOCNÉ
+============================================================ */
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('sk-SK', {maximumFractionDigits:0});
+const eur = n => nf.format(Math.round(n)) + ' €';
+const pct = n => (n>=0?'+':'') + (n*100).toFixed(1).replace('.',',') + ' %';
+const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rand = mulberry32(1);
+const rnd = (a,b) => a + rand()*(b-a);
+const pick = arr => arr[Math.floor(rand()*arr.length)];
+function gauss(mean, sd){
+  let u=0,v=0; while(u===0)u=rand(); while(v===0)v=rand();
+  return mean + sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+/* ============================================================
+   PARAMETRE MODELU (mesačné hodnoty v eurách, ceny roku 2026)
+============================================================ */
+const LIFESTYLE = {
+  skromny:  {n:'Skromný',   cost:390,  sat:-6},
+  bezny:    {n:'Bežný',     cost:570,  sat:0},
+  pohodlny: {n:'Pohodlný',  cost:830,  sat:6},
+  luxusny:  {n:'Luxusný',   cost:1260, sat:11}
+};
+const RISK = {
+  konzervativny:{n:'Konzervatívny', mean:.035, sd:.05,  d:'dlhopisy, termínované vklady'},
+  vyvazeny:     {n:'Vyvážený',      mean:.055, sd:.105, d:'60 % akcie / 40 % dlhopisy'},
+  dynamicky:    {n:'Dynamický',     mean:.075, sd:.175, d:'globálny akciový ETF'}
+};
+const INS = {
+  auto:  {n:'Havarijné poistenie', cost:42, d:'kryje škodu na tvojom aute'},
+  home:  {n:'Poistenie domácnosti',cost:16, d:'vytopenie, požiar, krádež'},
+  life:  {n:'Životné a úrazové',   cost:34, d:'PN, invalidita, kritické choroby'},
+  resp:  {n:'Poistenie zodpovednosti', cost:5, d:'škoda, ktorú spôsobíš iným'}
+};
+const SAVE_RATE = .025, DDS_MAX = 180, MORTGAGE_MAINT = 130, RENT_BASE = 470, PARENTS = 180, CAR_RUN = 145;
+
+/* Čisté mesačné mzdy pri nástupe, ceny roku 2026.
+   g = reálny rast nad infláciu, cap = strop kariéry (násobok nástupnej mzdy),
+   lay = ročné riziko prepúšťania, sd = kolísanie príjmu (provízie, zákazky) */
+const ROLES = {
+  sklad:    {n:'Skladník / operátor výroby', net:880,  g:.005, sd:.02, lay:.065, cap:1.45, edu:0, d:'Nízky vstup, malý priestor na rast. Automatizácia tlačí na miesta.'},
+  gastro:   {n:'Čašník / kuchár',            net:870,  g:.008, sd:.09, lay:.085, cap:1.65, edu:0, d:'Časť príjmu v prepitnom, silná sezónnosť a najvyššia fluktuácia.'},
+  vodic:    {n:'Vodič kamiónu',              net:1290, g:.006, sd:.05, lay:.04,  cap:1.35, edu:0, d:'Slušný štart, ale strop príde skoro. Náročné na čas doma.'},
+  elektro:  {n:'Elektrikár / inštalatér',    net:1160, g:.014, sd:.04, lay:.025, cap:2.05, edu:0, d:'Remeslo s dopytom. Kto prejde na živnosť, zarába výrazne viac.'},
+  admin:    {n:'Administratívny pracovník',  net:1010, g:.009, sd:.02, lay:.055, cap:1.6,  edu:0, d:'Stabilné, ale najviac ohrozené automatizáciou.'},
+  obchod:   {n:'Obchodný zástupca',          net:980,  g:.016, sd:.20, lay:.075, cap:2.7,  edu:0, d:'Nízky základ plus provízie. Vysoký strop, vysoké kolísanie.'},
+  policajt: {n:'Policajt / hasič',           net:1240, g:.008, sd:.02, lay:.008, cap:1.5,  edu:0, d:'Istota, skorší nárok na výsluhový dôchodok, nízky strop.'},
+  ucitel:   {n:'Učiteľ ZŠ / SŠ',             net:1090, g:.008, sd:.015,lay:.012, cap:1.5,  edu:1, d:'Vysoká istota, tabuľkový plat, prázdniny. Rast je pomalý.'},
+  sestra:   {n:'Zdravotná sestra',           net:1260, g:.010, sd:.03, lay:.006, cap:1.6,  edu:1, d:'Nedostatkové povolanie, nadčasy a služby zvyšujú príjem.'},
+  ucto:     {n:'Účtovník / finančný analytik',net:1290,g:.012, sd:.03, lay:.04,  cap:2.1,  edu:1, d:'Stabilný odbor, príjem rastie s certifikátmi a skúsenosťami.'},
+  marketing:{n:'Marketing / HR špecialista', net:1220, g:.012, sd:.05, lay:.065, cap:2.0,  edu:1, d:'Zaujímavá práca, ale prvá na rade pri škrtoch v kríze.'},
+  inzinier: {n:'Strojný / elektro inžinier', net:1470, g:.014, sd:.04, lay:.03,  cap:2.25, edu:1, d:'Silný stredný stav. Dobrý pomer istoty a rastu.'},
+  it:       {n:'IT vývojár',                 net:1920, g:.020, sd:.07, lay:.05,  cap:2.9,  edu:1, d:'Najvyšší strop, ale rýchle zastarávanie zručností.'},
+  lekar:    {n:'Lekár',                      net:1720, g:.014, sd:.03, lay:.004, cap:2.4,  edu:2, d:'Šesť rokov štúdia a atestácie. Potom istota a vysoký príjem.'}
+};
+const LEVELS = ['Junior','Samostatný','Senior','Vedúci'];
+
+const SCENARIOS = [
+  {id:'ss', n:'Po strednej', age:18, edu:0, cash:400, debt:0,
+   d:'Nastupuješ do práce hneď po maturite. Nízky plat, zato 47 rokov času navyše.'},
+  {id:'vs', n:'Čerstvý absolvent', age:24, edu:1, cash:900, debt:4000,
+   d:'Vyšší štart, ale 4 roky bez príjmu a 4 000 € pôžička od rodiny na splatenie.'},
+  {id:'zv', n:'Remeselník na živnosti', age:27, edu:0, cash:2500, debt:0, freelance:true,
+   d:'K čistému príjmu +35 %, ale žiadna nemocenská, kolísavé zákazky a nižší dôchodok.'}
+];
+
+/* ============================================================
+   STAV
+============================================================ */
+let S = null;
+
+function newGame(scen, seed, roleKey){
+  rand = mulberry32(seed);
+  const R = ROLES[roleKey];
+  const baseNet = Math.round(R.net * (scen.freelance?1.35:1));
+  S = {
+    seed, scen:scen.id, phase:'plan',
+    role:roleKey, startRole:roleKey, level:0, edu:scen.edu, incVar:1, lastJobChange:scen.age, studying:0,
+    rentals:[], homeType:null, biz:null, married:false, wedding:false,
+    age:scen.age, startAge:scen.age, year:2026,
+    cash:scen.cash, save:scen.save||0, inv:scen.inv||0, dds:0,
+    home:0, mortgage:0, mRate:.042, mPay:0, mYears:0,
+    loans: scen.debt? [{n:'Pôžička od rodiny', bal:scen.debt, rate:.02, pay:scen.debt/60}] : [],
+    incomeM: baseNet, freelancer: !!scen.freelance,
+    lifestyle:'bezny', risk:'vyvazeny', ddsOn:false,
+    ins:{auto:false, home:false, life:false, resp:false},
+    car: scen.id==='zv' ? {v:7000} : null,
+    partner:false, kids:0, renting:true, withParents: scen.id==='ss', rent:RENT_BASE,
+    alloc:{save:40, inv:30, dds:0},
+    sat:62, infl:1, unemployed:0, temps:[],
+    fiAge:null, hist:[], log:[], seen:{}, evCount:0,
+    goals:{home:null, reserve:null},
+    stats:{invested:0, saved:0, feesPaid:0, worstYear:0, crisisSold:false, scam:false}
+  };
+  S.hist.push({age:S.age, nw:netWorth(), k:0, ev:null});
+  pushLog('Začína sa. Vek ' + S.age + ', pozícia: ' + R.n + ', čistý príjem ' + eur(S.incomeM) + ' mesačne.');
+}
+
+/* ---------- výpočty ---------- */
+function rentalsValue(){ return S.rentals.reduce((a,r)=>a+r.v,0); }
+function rentalsDebt(){ return S.rentals.reduce((a,r)=>a+r.mortgage,0); }
+function rentalsPay(){ return S.rentals.reduce((a,r)=>a+r.pay,0); }
+/* čistý nájom po dani, správe a údržbe */
+function rentalNet(){ return S.rentals.reduce((a,r)=> a + (r.vacant?0:r.rentM*.74), 0); }
+function bizValue(){ return S.biz ? S.biz.value : 0; }
+function netWorth(){
+  const debt = S.mortgage + S.loans.reduce((a,l)=>a+l.bal,0) + rentalsDebt();
+  return S.cash + S.save + S.inv + S.dds + S.home + rentalsValue() + bizValue() - debt;
+}
+function incomeCeiling(){
+  const R = ROLES[S.role];
+  if(S.biz) return R.net * R.cap * 4 * S.infl;
+  return R.net * R.cap * (S.freelancer?1.35:1) * S.infl;
+}
+function homeMaint(){ return S.homeType==='dom' ? 260 : MORTGAGE_MAINT; }
+function monthlyCosts(){
+  let c = LIFESTYLE[S.lifestyle].cost * (S.partner? 1.62 : 1) * (S.withParents? .72 : 1);
+  c += S.kids * 260;
+  c += S.withParents ? PARENTS : (S.renting ? S.rent : homeMaint());
+  if(S.car) c += CAR_RUN + (S.ins.auto ? INS.auto.cost : 24);
+  for(const k of ['home','life','resp']) if(S.ins[k]) c += INS[k].cost;
+  return c * S.infl;
+}
+function monthlyIncome(){
+  /* môj príjem a príjem partnera sa počítajú oddelene —
+     strata mojej práce, PN či štúdium nekráti partnerov plat */
+  let mine = S.incomeM * S.incVar;
+  if(S.studying>0) mine *= .90;
+  if(S.unemployed>0) mine *= .55;
+  let partner = S.partner ? S.incomeM * .55 : 0;
+  let inc = mine + partner;
+  for(const t of S.temps) if(t.kind==='income') inc *= t.value;
+  return inc + rentalNet();
+}
+function monthlyDebt(){
+  return S.mPay + rentalsPay() + S.loans.reduce((a,l)=>a+l.pay,0);
+}
+function monthlyFree(){ return monthlyIncome() - monthlyCosts() - monthlyDebt(); }
+function annualCosts(){ return (monthlyCosts()+monthlyDebt())*12; }
+function reserveMonths(){ const m = monthlyCosts()+monthlyDebt(); return m>0 ? (S.save+S.cash)/m : 0; }
+function passiveIncome(){ return (S.inv + S.dds + S.save) * .04 / 12 + rentalNet() - rentalsPay(); }
+
+
+function pushLog(txt){ S.log.unshift({y:S.year, t:txt}); }
+
+/* ============================================================
+   UDALOSTI
+============================================================ */
+const EVENTS = [
+{id:'auto_porucha', tag:'Auto', w:9, min:20, when:s=>!!s.car,
+ t:'Prevodovka v aute začala vynechávať. Servis odhaduje opravu na 1 800 €.',
+ lesson:'Havarijné poistenie kryje nehodu, krádež alebo živel — nie opotrebenie a poruchy. Na tie slúži samostatná rezerva na auto, zhruba 40 € mesačne na každé auto.',
+ opts:[
+  {l:'Opraviť v autorizovanom servise', d:'−1 800 €', f:s=>{spend(1800,'oprava auta'); return 'Auto opravené, 1 800 € preč.'}},
+  {l:'Lacná oprava u známeho', d:'−650 €, riziko že sa to vráti', f:s=>{spend(650,'oprava auta'); if(rand()<.4){s.temps.push({kind:'cost',value:900,years:1,n:'doplatok za zlú opravu'}); return 'Ušetril si, ale oprava dlho nevydržala — budúci rok doplatíš.'} return 'Vyšlo to, auto jazdí ďalej.'}},
+  {l:'Predať auto a jazdiť MHD', d:'+2 200 €, menej pohodlia', f:s=>{s.cash+=2200; s.car=null; s.sat-=5; return 'Auto predané za 2 200 €. Ušetríš aj na prevádzke.'}}
+ ]},
+{id:'praca_ponuka', tag:'Kariéra', w:8, min:23, max:56,
+ t:'Konkurencia ti ponúka o 18 % vyšší plat. Cena: hodina dochádzania denne.',
+ lesson:'Zvýšenie príjmu pomáha len vtedy, ak nezvýšiš aj výdavky. Väčšina ľudí po zvýšení platu automaticky zdvihne životný štýl a nasporí presne toľko čo predtým — volá sa to inflácia životného štýlu.',
+ opts:[
+  {l:'Prijať ponuku', d:'+18 % príjem, −5 spokojnosť', f:s=>{s.incomeM*=1.18; s.sat-=5; return 'Nový plat: '+eur(s.incomeM)+' mesačne.'}},
+  {l:'Zostať a vypýtať si zvýšenie', d:'50 % šanca na +8 %', f:s=>{ if(rand()<.5){s.incomeM*=1.08; return 'Šéf súhlasil: '+eur(s.incomeM)+' mesačne.'} return 'Šéf sľúbil "uvidíme o rok". Nič sa nezmenilo.'}}
+ ]},
+{id:'strata_prace', tag:'Kríza', wf:s=>ROLES[s.role].lay*150, min:22, max:60,
+ t:'Firma ruší tvoje oddelenie. Od budúceho mesiaca si bez práce.',
+ lesson:'Toto je presne ten moment, na ktorý existuje núdzová rezerva. Bez 3–6 mesačnej rezervy si nútený vziať prvú ponuku alebo sa zadlžiť — a to ťa stojí oveľa viac než výnos, ktorý by rezerva zarobila v investíciách.',
+ opts:[
+  {l:'Vziať hneď prvú ponuku', d:'−15 % príjem, ale hneď', f:s=>{s.incomeM*=.85; s.level=Math.max(0,s.level-1); s.unemployed=2; return 'Máš prácu, ale za menej: '+eur(s.incomeM)+'.'}},
+  {l:'Počkať na dobrú pozíciu', d:'8 mesiacov bez platu, potom +10 %', f:s=>{s.unemployed=8; s.incomeM*=1.10; s.sat-=4; return 'Osem mesiacov na dávke. Nová práca je lepšia: '+eur(s.incomeM)+'.'}}
+ ]},
+{id:'pn', tag:'Zdravie', w:6, min:25,
+ t:'Úraz na bicykli. Tri mesiace práceneschopnosti.',
+ lesson:'Sociálna poisťovňa platí PN len časť príjmu a živnostník s minimálnymi odvodmi dostane pár eur denne. Životné a úrazové poistenie nie je o smrti — je hlavne o mesiacoch, keď nemôžeš pracovať.',
+ opts:[
+  {l:'Prejsť to', d:'', f:s=>{ s.temps.push({kind:'income',value:.82,years:1,n:'PN'});
+    if(s.ins.life){ s.cash+=2400; return 'Poisťovňa vyplatila 2 400 € za úraz a PN. Výpadok príjmu si takmer nepocítil.'}
+    if(s.freelancer) return 'Ako živnostník si počas PN prakticky bez príjmu. Tri mesiace bolí.';
+    return 'Nemocenské pokrylo len časť príjmu.'}}
+ ]},
+{id:'vytopenie', tag:'Bývanie', w:6, min:20,
+ t:'Sused nad tebou zabudol zatvoriť práčku. Poškodené podlahy a nábytok, škoda 4 800 €.',
+ lesson:'Poistenie domácnosti stojí okolo 15 € mesačne a kryje presne toto. Bez neho vymáhaš peniaze od suseda — ktorý ich často jednoducho nemá.',
+ opts:[
+  {l:'Riešiť škodu', d:'', f:s=>{ if(s.ins.home){ spend(500,'spoluúčasť'); return 'Poisťovňa preplatila 4 300 €, doplatil si len spoluúčasť.'}
+    if(rand()<.4){ spend(1500,'oprava po vytopení'); return 'Sused sa nakoniec poskladal na väčšinu škody, ty si doplatil 1 500 €.'}
+    spend(4800,'oprava po vytopení'); return 'Sused nemá poistenie ani peniaze. Platíš celú škodu.'}}
+ ]},
+{id:'havaria', tag:'Auto', w:6, min:20, when:s=>!!s.car,
+ t:'Nedal si prednosť. Tvoje auto je na odpis, poškodil si aj cudzie vozidlo.',
+ lesson:'Povinné zmluvné poistenie platí škodu, ktorú spôsobíš iným — nikdy nie tvoju vlastnú. To je úloha havarijného poistenia.',
+ opts:[
+  {l:'Vyriešiť následky', d:'', f:s=>{ const v=s.car.v; s.car=null;
+    if(s.ins.auto){ const payout=Math.max(0, Math.round(v-400)); s.save+=payout; return 'Auto je na odpis. PZP zaplatilo škodu druhému a havarijná poisťovňa ti po odpočítaní spoluúčasti vyplatila '+eur(payout)+' — sú v rezerve na nové auto.'}
+    spend(600,'odťah a pokuta'); return 'PZP zaplatilo škodu druhému. Tvoje auto v hodnote '+eur(v)+' je odpísané a bez havarijného poistenia zaň nedostaneš nič.'}}
+ ]},
+{id:'svadba', tag:'Život', w:7, min:24, max:40, once:true, when:s=>!s.partner,
+ t:'Beriete sa. Otázka je len, za koľko.',
+ lesson:'Jednorazové výdavky si takmer vždy vieš naplánovať dopredu. Svadba, dovolenka aj auto sú predvídateľné — na tie sa sporí, nie požičiava.',
+ opts:[
+  {l:'Veľká svadba, 120 hostí', d:'−9 000 €, +8 spokojnosť', f:s=>{spend(9000,'svadba'); s.partner=true; s.sat+=8; leaveParents(s); return 'Nádherný deň za 9 000 €. Do rodiny pribudol druhý príjem.'}},
+  {l:'Malá svadba, 20 ľudí', d:'−2 000 €, +5 spokojnosť', f:s=>{spend(2000,'svadba'); s.partner=true; s.sat+=5; leaveParents(s); return 'Komorná svadba za 2 000 €. Do rodiny pribudol druhý príjem.'}},
+  {l:'Zatiaľ nie, žijeme spolu', d:'0 €', f:s=>{s.partner=true; leaveParents(s); return 'Bez obradu, ale spoločná domácnosť a druhý príjem.'}}
+ ]},
+{id:'dieta', tag:'Život', w:6, min:26, max:44, when:s=>s.partner && s.kids<3,
+ t:'Čakáte dieťa.',
+ lesson:'Dieťa stojí zhruba 250–300 € mesačne po dobu 20 rokov a na jeden príjem v rodine je počas rodičovskej dovolenky výrazný tlak. Rezerva by mala byť najvyššia práve v týchto rokoch.',
+ opts:[
+  {l:'Pripraviť sa', d:'−1 800 € výbava, +260 €/mes.', f:s=>{spend(1800,'výbava'); s.kids++; s.sat+=9; s.temps.push({kind:'income',value:.88,years:2,n:'rodičovská'}); return 'Rodina má '+s.kids+' '+(s.kids===1?'dieťa':'deti')+'. Mesačné výdavky rastú.'}}
+ ]},
+{id:'dedicstvo', tag:'Šťastie', w:4, min:30, max:62, once:true,
+ t:'Zdedil si 18 000 € po starej mame.',
+ lesson:'Jednorazová suma je najlepší test finančnej disciplíny. Investovaných 18 000 € pri 7 % ročne sa za 20 rokov zmení na približne 70 000 €. To isté v aute stratí do 10 rokov 80 % hodnoty.',
+ opts:[
+  {l:'Investovať celú sumu', d:'+18 000 € do portfólia', f:s=>{s.inv+=18000; s.stats.invested+=18000; return '18 000 € putuje do portfólia.'}},
+  {l:'Doplniť rezervu a zvyšok investovať', d:'6 000 € rezerva / 12 000 € investície', f:s=>{s.save+=6000; s.inv+=12000; s.stats.invested+=12000; return 'Rezerva aj portfólio posilnené.'}},
+  {l:'Kúpiť nové auto', d:'auto za 18 000 €', f:s=>{ let extra=''; if(s.car){const got=Math.round(s.car.v*.85); s.save+=got; extra=' Staré auto si predal za '+eur(got)+'.'} s.car={v:18000}; s.sat+=6; return 'Nové auto pred domom.'+extra+' O päť rokov bude mať polovičnú hodnotu.'}}
+ ]},
+{id:'podvod', tag:'Riziko', w:6, min:22,
+ t:'Bývalý spolužiak ponúka "garantovaný výnos 4 % mesačne" v obchodovaní s menami. Ukazuje výpisy, prví investori už zarobili.',
+ lesson:'Garantovaný vysoký výnos neexistuje. Garancia a vysoký výnos sú protiklady — kto sľubuje oboje, klame. Overuj licenciu v registri NBS, trvá to dve minúty.',
+ opts:[
+  {l:'Vložiť 6 000 €', d:'"48 % ročne"', f:s=>{ if(s.cash+s.save<6000) return 'Nemal si toľko voľných peňazí — a to ťa zachránilo.'; spend(6000,'"investícia"'); s.stats.scam=true; s.sat-=8; return 'Prvé tri mesiace chodili výnosy. Potom prestal dvíhať telefón. 6 000 € je preč.'}},
+  {l:'Overiť licenciu v registri NBS', d:'0 €', f:s=>{ return 'V registri NBS nikto taký nie je. Odmietol si — a o rok sa to prevalilo v novinách.'}},
+  {l:'Slušne odmietnuť', d:'0 €', f:s=>{ return 'Odmietol si. O rok schéma spadla.'}}
+ ]},
+{id:'ponuka_novostavba', tag:'Ponuka', once:true, w:5, min:30, when:s=>s.cash+s.save>45000,
+ t:'Developer ponúka novostavbu "ideálnu na investíciu": cena 165 000 €, vlastné zdroje 49 500 €, nájom 620 € mesačne, splátka hypotéky 640 €. Predajca hovorí o "istote tehly".',
+ lesson:'Čísla boli na stole celý čas: 620 € nájmu mínus daň a náklady je reálne ~460 €, splátka 640 € — mesačne doplácaš 180 € a k tomu údržbu. Novostavba na prenájom má dnes pri týchto sadzbách záporný cashflow. Nie každá nehnuteľnosť je investícia; rozhoduje výpočet, nie materiál.',
+ opts:[
+  {l:'Kúpiť — tehla je istota', d:'−49 500 € vklad', f:s=>{ spend(49500,'novostavba'); s.rentals.push({n:'N', v:165000, mortgage:115500, rate:.049, pay:640, years:25, rentM:620, vacant:false}); s.sat+=2; return 'Kúpené. Každý mesiac doplácaš zo svojho — spočítaš si to až časom.'}},
+  {l:'Prepočítať a odmietnuť', d:'0 €', f:s=>{ return 'Nájom po nákladoch nepokryje ani splátku. Odmietol si — peniaze ostávajú na lepšiu príležitosť.'}}
+ ]},
+{id:'ponuka_hotel', tag:'Ponuka', once:true, w:5, min:28, when:s=>s.cash+s.save>12000,
+ t:'Ponuka podielu v apartmánovom hoteli v Tatrách: vklad 12 000 €, "garantovaný výnos" 290 € ročne plus týždeň pobytu zadarmo.',
+ lesson:'290 € z 12 000 € je 2,4 % ročne — menej než sporiaci účet a bez likvidity: podiel v hoteli nemáš komu predať. Vysoký vstup + nízky výnos + žiadna likvidita je najhoršia kombinácia, akú investícia môže mať. Vždy si výnos prepočítaj na percento z vkladu.',
+ opts:[
+  {l:'Kúpiť podiel', d:'−12 000 €, +290 €/rok', f:s=>{spend(12000,'podiel v hoteli'); s.temps.push({kind:'cost', value:-290, years:30, n:'výnos z hotela'}); s.sat+=2; return 'Podiel je tvoj. 2,4 % ročne a týždeň v Tatrách.'}},
+  {l:'Prepočítať ROI a odmietnuť', d:'0 €', f:s=>{ return '2,4 % ročne bez možnosti predaja. Sporiaci účet dáva viac a peniaze máš kedykoľvek.'}}
+ ]},
+{id:'ponuka_lizing', tag:'Ponuka', once:true, w:5, min:30, when:s=>s.freelancer||!!s.biz,
+ t:'Predajca áut: "Ako podnikateľ si vezmi nové auto na operatívny lízing — 480 € mesačne si dáš do nákladov a ušetríš na daniach."',
+ lesson:'Daňová úspora nikdy nie je dôvod na výdavok. Pri 19 % dani ti štát "vráti" 91 € z každých 480 € — zvyšných 389 € mesačne platíš zo svojho za auto, ktoré nikdy nebude tvoje. Náklad je náklad, aj keď je odpočítateľný.',
+ opts:[
+  {l:'Vziať lízing kvôli daniam', d:'480 €/mes. na 4 roky', f:s=>{s.temps.push({kind:'cost', value:4670, years:4, n:'operatívny lízing'}); s.car={v:0}; s.sat+=5; return 'Jazdíš na novom aute. Po odpočte dane ťa stojí 389 € mesačne a po štyroch rokoch ho vrátiš.'}},
+  {l:'Odmietnuť, počítať celkové náklady', d:'0 €', f:s=>{ return 'Daňová úspora nepokryje ani štvrtinu ceny. Staré auto jazdí ďalej.'}}
+ ]},
+{id:'lotto', tag:'Šťastie', w:3, min:20, once:true,
+ t:'Vyhral si v lotérii 5 000 €.',
+ lesson:'Výhra vyzerá ako darček a správa sa ako test. Peniaze bez plánu sa rozpustia — výskumy ukazujú, že väčšina menších výhier zmizne do roka bez stopy. Jediný spôsob, ako výhru udržať, je dať jej úlohu okamžite.',
+ opts:[
+  {l:'Hneď investovať alebo splatiť dlh', d:'', f:s=>{ if(s.loans.length){const l=s.loans[0]; const amt=Math.min(5000,l.bal); l.bal-=amt; s.cash+=5000-amt; s.loans=s.loans.filter(x=>x.bal>1); return 'Splatil si '+eur(amt)+' z úveru — istý výnos vo výške jeho úroku.'} s.inv+=5000; s.stats.invested+=5000; return '5 000 € má úlohu: pracuje v portfóliu.'}},
+  {l:'Nechať na účte, ešte uvidím', d:'', f:s=>{ s.cash+=2400; s.sat+=3; return 'O pol roka zostalo z výhry 2 400 € a nevieš presne, kam sa zvyšok podel.'}}
+ ]},
+{id:'phishing_sms', tag:'Podvod', once:true, w:7, min:19,
+ t:'SMS: "Vaša platba bola pozastavená. Overte svoje údaje na banka-sk-overenie.com do 24 hodín, inak bude účet zablokovaný."',
+ lesson:'Banka nikdy nepýta prihlasovacie údaje cez SMS ani cez odkaz. Tri sekundy váhania — pozrieť si doménu, otvoriť appku banky namiesto odkazu — zastavia 95 % phishingu. Časový nátlak ("do 24 hodín") je poznávací znak podvodu, nie banky.',
+ opts:[
+  {l:'Kliknúť a "overiť" údaje', d:'', f:s=>{const d=Math.min(Math.round(rnd(800,3500)), s.cash+s.save); spend(d,'phishing'); s.stats.scam=true; s.sat-=5; return 'Do hodiny zmizlo z účtu '+eur(d)+'. Banka peniaze nevráti — údaje si zadal sám.'}},
+  {l:'Otvoriť radšej appku banky', d:'0 €', f:s=>{ return 'V appke je všetko v poriadku. SMS bola podvod, nahlásil si ju.'}},
+  {l:'Zavolať na infolinku z kartičky', d:'0 €', f:s=>{ return 'Infolinka potvrdila: banka nič neposielala. Číslo odosielateľa už blokujú.'}}
+ ]},
+{id:'deepfake', tag:'Podvod', once:true, w:6, min:20,
+ t:'Video na sociálnej sieti: známy slovenský moderátor odporúča investičnú platformu — "vložil som 250 € a za mesiac mám 4 000 €". Video vyzerá úplne skutočne.',
+ lesson:'Deepfake reklamy so známymi tvárami sú dnes najrozšírenejší investičný podvod na Slovensku. Skutočná osoba o reklame ani nevie. Overenie: má platforma licenciu v registri NBS? Ak nie, je to podvod — bez výnimky.',
+ opts:[
+  {l:'Vložiť skúšobných 250 €', d:'', f:s=>{spend(250,'falošná platforma'); s.stats.scam=true; if(rand()<.5){const d=Math.min(2000,s.cash+s.save); spend(d,'falošná platforma — "daň z výberu"'); s.sat-=4; return '"Zarobil si" 1 900 € — ale na výber vraj treba zaplatiť daň '+eur(d)+' vopred. Zaplatil si a všetko zmizlo.'} return 'Účet ti ukázal rast, výber nikdy neprešiel. 250 € je preč.'}},
+  {l:'Overiť platformu v registri NBS', d:'2 minúty', f:s=>{ return 'V registri nie je. Nahlásil si reklamu — a o mesiac o nej písali v správach ako o podvode za milióny.'}}
+ ]},
+{id:'rucenie', tag:'Podvod', once:true, w:4, min:25,
+ t:'Známy ťa prosí, aby si mu ručil za úver 15 000 €. "Je to len formalita, banka to potrebuje na papieri."',
+ lesson:'Ručenie nie je formalita — je to tvoj dlh, ktorý zatiaľ spláca niekto iný. Ak prestane, banka ide priamo po tebe a nemusí sa ani súdiť s ním. Podpisuj ručenie len vtedy, keď si pripravený celý dlh zaplatiť sám.',
+ opts:[
+  {l:'Podpísať ručenie', d:'"len formalita"', f:s=>{ if(rand()<.35){ s.loans.push({n:'Ručenie za cudzí úver', bal:11000, rate:.09, pay:245}); s.sat-=7; return 'O dva roky prestal splácať. Banka vymáha zvyšok — 11 000 € — od teba.'} return 'Splatil poctivo. Tentokrát to vyšlo.'}},
+  {l:'Odmietnuť a vysvetliť prečo', d:'−2 spokojnosť', f:s=>{s.sat-=2; return 'Urazil sa. O rok si sa dozvedel, že úver prestal splácať — ručila mu sestra.'}}
+ ]},
+{id:'zarobok_domu', tag:'Podvod', once:true, w:5, min:19, max:35,
+ t:'Inzerát: "Zárobok z domu 2 500 € mesačne, stačí prijímať platby na svoj účet a preposielať ich ďalej. Provízia 10 %."',
+ lesson:'Preposielanie cudzích peňazí cez vlastný účet je pranie špinavých peňazí — a "biely kôň" nesie trestnú zodpovednosť, aj keď nevedel. Práca, kde nič nerobíš a veľa zarobíš, neexistuje. Existuje len práca, kde nesieš cudzie riziko.',
+ opts:[
+  {l:'Skúsiť to', d:'"provízia 10 %"', f:s=>{spend(Math.min(1500,s.cash+s.save),'zmrazený účet a právnik'); s.stats.scam=true; s.sat-=6; s.temps.push({kind:'income',value:.9,years:1,n:'vyšetrovanie'}); return 'Po troch mesiacoch ti banka zmrazila účet a polícia začala vyšetrovanie prania peňazí. Právnik ťa z toho dostal, ale stálo to peniaze aj nervy.'}},
+  {l:'Zmazať a nahlásiť inzerát', d:'0 €', f:s=>{ return 'Nahlásené. Klasická schéma bieleho koňa.'}}
+ ]},
+{id:'predplatne', tag:'Spotreba', w:6, min:20,
+ t:'Pri kontrole výpisu zisťuješ, že platíš tri streamovacie služby, fitko kam nechodíš a appku, ktorú si skúšal raz. Spolu 64 € mesačne.',
+ lesson:'Zabudnuté predplatné je najtichší únik peňazí — 64 € mesačne je 768 € ročne a 23 000 € za 30 rokov, keby boli investované. Raz ročne prejsť výpis a zrušiť nepoužívané je hodina práce s najvyššou hodinovou mzdou v tvojom živote.',
+ opts:[
+  {l:'Zrušiť všetko nepoužívané', d:'+52 €/mes.', f:s=>{s.temps.push({kind:'cost', value:-624, years:30, n:'zrušené predplatné'}); return 'Zrušené. 52 € mesačne späť v rozpočte.'}},
+  {l:'Nechať to tak, veď to nie je veľa', d:'', f:s=>{ return '64 € mesačne tečie ďalej.'}}
+ ]},
+{id:'reality_prepad', tag:'Trh', w:4, min:24, once:false, when:s=>(s.home>0 || s.rentals.length>0 || s.cash+s.save>30000),
+ t:'Realitná bublina praskla. Ceny nehnuteľností padli o štvrtinu — ako na Slovensku v rokoch 2008–2009 — a predať byt trvá mesiace.',
+ lesson:'Slovenské ceny bytov klesli po roku 2008 zhruba o 20–25 % a na predkrízovú úroveň sa vracali sedem rokov. Kto nebol nútený predať, nestratil nič — hodnota sa vrátila. Kto mal tenkú rezervu a musel predať v dne, zafixoval stratu. A kto mal hotovosť, nakupoval so zľavou, aká príde raz za dekádu.',
+ opts:[
+  {l:'Držať nehnuteľnosti, nič nepredávať', d:'', f:s=>{ s.home*=.76; s.rentals.forEach(r=>{r.v*=.76; if(rand()<.3) r.vacant=true;}); return 'Papierová hodnota klesla o 24 %. Nájmy zakolísali, ale nehnuteľnosti držíš — a s nimi šancu na návrat cien.'}},
+  {l:'Kúpiť investičný byt v zľave', d:'−35 % oproti minulému roku', f:s=>{ s.home*=.76; s.rentals.forEach(r=>r.v*=.76);
+    if(s.rentals.length>=5) return 'Portfólio je plné, viac bytov banka nefinancuje. Ceny klesli o 24 %.';
+    const price=Math.round(108000*s.infl*.72), own=Math.round(price*.3), fees=Math.round(price*.05);
+    if(s.cash+s.save < own+fees) return 'Zľavy prišli, ale hotovosť si nemal. Presne preto sa rezerva drží aj v dobrých rokoch. Ceny tvojich nehnuteľností klesli o 24 %.';
+    spend(own+fees,'byt v kríze');
+    const loan=price-own, rr=.052/12, n=25*12, pay=loan*rr/(1-Math.pow(1+rr,-n));
+    const names=['A','B','C','D','E'];
+    s.rentals.push({n:names[s.rentals.length], v:price, mortgage:loan, rate:.052, pay:pay, years:25, rentM:Math.round(price*.055/12), vacant:false});
+    return 'Kúpil si byt za '+eur(price)+' — cenu, ktorá sa už nemusí zopakovať. Banky v kríze pýtajú vyššiu sadzbu, ale nájomný výnos z nízkej ceny je nadpriemerný.'}},
+  {l:'Predať všetko, kým to ešte ide', d:'panický predaj', f:s=>{ s.home*=.76; let got=0;
+    s.rentals.forEach(r=>{ got += Math.max(0, r.v*.76*.90 - r.mortgage); });
+    if(s.rentals.length){ s.save+=got; s.rentals=[]; s.sat-=5; return 'Predal si v panike, pod cenou a so stratou — spolu si zachránil '+eur(got)+'. O pár rokov budú ceny späť a ty už pri tom nebudeš.'}
+    if(s.home>0 && !s.renting){ const net=s.home*.9-s.mortgage; s.save+=Math.max(0,net); s.home=0; s.mortgage=0; s.mPay=0; s.homeType=null; s.renting=true; s.rent=RENT_BASE*s.infl; s.sat-=6; return 'Predal si vlastné bývanie na dne trhu za '+eur(net)+' a šiel do nájmu. Trh sa spamätal — bez teba.'}
+    return 'Nemal si čo predať. Kríza prešla okolo.'}}
+ ]},
+{id:'trh_prepad', tag:'Trh', w:7, min:24, when:s=>s.inv>6000,
+ t:'Trhy padli o 32 %. Tvoje portfólio je v mínuse a v správach hovoria o najhoršej kríze desaťročia.',
+ lesson:'Prepad je cena za dlhodobý výnos, nie chyba. Kto predal na dne v roku 2008, zafixoval si stratu; kto nerobil nič, mal do 5 rokov späť všetko. Predávať sa má podľa plánu, nie podľa titulkov.',
+ opts:[
+  {l:'Predať všetko a čakať', d:'zafixuješ stratu', f:s=>{ s.cash+=s.inv*.7; const lost=s.inv*.3; s.inv=0; s.stats.crisisSold=true; return 'Predal si na dne. Strata '+eur(lost)+' je teraz definitívna.'}},
+  {l:'Nerobiť nič', d:'', f:s=>{ return 'Nechal si portfólio tak. Ide sa ďalej.'}},
+  {l:'Prikúpiť za 4 000 € z rezervy', d:'nákup v zľave', f:s=>{ if(s.save<4000) return 'Rezerva na to nestačila.'; s.save-=4000; s.inv+=4000; s.stats.invested+=4000; return 'Nakúpil si o 32 % lacnejšie.'}}
+ ]},
+{id:'inflacia', tag:'Ekonomika', w:6, min:20,
+ t:'Inflácia tento rok vyskočila na 9 %. Energie, potraviny aj nájmy zdraželi.',
+ lesson:'Peniaze na bežnom účte strácajú hodnotu presne o mieru inflácie. Pri 9 % inflácii je 10 000 € na účte o rok reálne 9 100 €. Rezerva má byť na sporiacom účte, zvyšok inde.',
+ opts:[{l:'Prežiť to', d:'', f:s=>{ s.infl*=1.06; if(s.renting) s.rent*=1.06; return 'Všetko zdraželo. Ceny sa už nevrátia späť.'}}]},
+{id:'zvysenie_najmu', tag:'Bývanie', w:6, min:20, when:s=>s.renting,
+ t:'Majiteľ dvíha nájom o 15 %.',
+ lesson:'Nájom rastie donekonečna, splátka fixnej hypotéky nie. Na druhej strane, kúpa bytu bez rezervy je najrýchlejšia cesta do problémov pri prvej strate príjmu.',
+ opts:[
+  {l:'Zostať a platiť', d:'+15 % nájom', f:s=>{s.rent*=1.15; return 'Nový nájom: '+eur(s.rent)+' mesačne.'}},
+  {l:'Presťahovať sa ďalej od centra', d:'−8 % nájom, −4 spokojnosť', f:s=>{s.rent*=.92; s.sat-=4; spend(700,'sťahovanie'); return 'Lacnejšie bývanie, dlhšie dochádzanie.'}}
+ ]},
+{id:'dovolenka', tag:'Život', w:8, min:20,
+ t:'Kolegovia idú v lete na dva týždne do Thajska. Pýtajú sa, či ideš s nimi.',
+ lesson:'Cieľom nie je nemíňať. Cieľom je míňať vedome — z peňazí, ktoré si na to vyčlenil, nie z kreditky.',
+ opts:[
+  {l:'Ísť naplno', d:'−2 600 €, +9 spokojnosť', f:s=>{spend(2600,'dovolenka'); s.sat+=9; return 'Dva týždne, na ktoré budeš spomínať. 2 600 €.'}},
+  {l:'Chorvátsko autom', d:'−800 €, +5 spokojnosť', f:s=>{spend(800,'dovolenka'); s.sat+=5; return 'Lacnejšie more, rovnaké slnko.'}},
+  {l:'Tento rok nikam', d:'0 €, −3 spokojnosť', f:s=>{s.sat-=3; return 'Zostal si doma.'}}
+ ]},
+{id:'telefon', tag:'Spotreba', w:7, min:20,
+ t:'Telefón ti spadol na dlažbu. V obchode ponúkajú novú vlajkovú loď za 1 300 € na "0 % splátky" s poplatkom 9 € mesačne.',
+ lesson:'Nulový úrok s mesačným poplatkom nie je nula. 9 € × 24 mesiacov = 216 €, čo je efektívne cez 16 % ročne. Vždy počítaj celkovú sumu, ktorú zaplatíš, nie výšku splátky.',
+ opts:[
+  {l:'Vlajková loď na splátky', d:'1 300 € + 216 € poplatky', f:s=>{s.loans.push({n:'Telefón na splátky',bal:1516,rate:0,pay:63}); s.stats.feesPaid+=216; s.sat+=3; return 'Nový telefón. Zaplatíš zaň 1 516 €.'}},
+  {l:'Stredná trieda za hotové', d:'−380 €', f:s=>{spend(380,'telefón'); return 'Funguje rovnako dobre, stál tretinu.'}},
+  {l:'Vymeniť displej', d:'−120 €', f:s=>{spend(120,'oprava'); return 'Starý telefón vydrží ďalšie dva roky.'}}
+ ]},
+{id:'kamarat', tag:'Vzťahy', w:5, min:24,
+ t:'Najlepší kamarát prosí o pôžičku 4 000 €. Vraj do pol roka vráti.',
+ lesson:'Pôžička kamarátovi je darček s neistým koncom. Ak si ju nemôžeš dovoliť darovať, nemôžeš si ju dovoliť ani požičať.',
+ opts:[
+  {l:'Požičať 4 000 €', d:'55 % šanca na vrátenie', f:s=>{ if(s.cash+s.save<4000) return 'Nemáš toľko voľných peňazí. Vysvetlil si to.'; spend(4000,'pôžička kamarátovi');
+    if(rand()<.55){ s.temps.push({kind:'gift',value:4000,years:2,n:'vrátená pôžička'}); return 'Požičal si. Vyzerá to, že vráti.'}
+    s.sat-=6; return 'Požičal si. Prestal sa ozývať — prišiel si o peniaze aj o kamaráta.'}},
+  {l:'Požičať 800 € a povedať, že je to dar', d:'−800 €', f:s=>{spend(800,'dar kamarátovi'); s.sat+=2; return 'Dal si toľko, koľko nebolí. Priateľstvo prežilo.'}},
+  {l:'Odmietnuť', d:'0 €, −2 spokojnosť', f:s=>{s.sat-=2; return 'Odmietol si. Chvíľu to bolo chladné.'}}
+ ]},
+{id:'bonus', tag:'Šťastie', w:7, min:20,
+ t:'Firma mala rekordný rok. Dostal si trinásty plat.',
+ lesson:'Mimoriadny príjem je najlepšia príležitosť posunúť rezervu alebo investície, lebo naň nemáš naviazané žiadne výdavky. Ak ho miniete, o pol roka neviete, kde je.',
+ opts:[
+  {l:'Celý do investícií', d:'', f:s=>{const b=s.incomeM; s.inv+=b; s.stats.invested+=b; return eur(b)+' do portfólia.'}},
+  {l:'Do rezervy', d:'', f:s=>{const b=s.incomeM; s.save+=b; return eur(b)+' do rezervy.'}},
+  {l:'Minúť na seba', d:'+5 spokojnosť', f:s=>{s.sat+=5; return 'Minuté a užité.'}}
+ ]},
+{id:'refix', tag:'Hypotéka', w:12, min:20, when:s=>s.mortgage>1000,
+ t:'Končí ti fixácia hypotéky. Banka posiela novú ponuku.',
+ lesson:'Pri refixe má zmysel obvolať aj konkurenciu — refinancovanie do inej banky je bezplatné práve v momente konca fixácie. Rozdiel 0,5 % pri hypotéke na 100 000 € je asi 30 € mesačne, teda 10 800 € za 30 rokov.',
+ opts:[
+  {l:'Podpísať ponuku banky', d:'', f:s=>{ s.mRate = clamp(s.mRate + rnd(.003,.018),.02,.09); recalcMortgage(); return 'Nová sadzba '+(s.mRate*100).toFixed(2)+' %, splátka '+eur(s.mPay)+'.'}},
+  {l:'Obvolať tri banky a refinancovať', d:'deň práce', f:s=>{ s.mRate = clamp(s.mRate + rnd(-.006,.008),.018,.09); recalcMortgage(); return 'Vyjednal si sadzbu '+(s.mRate*100).toFixed(2)+ ' %, splátka '+eur(s.mPay)+'.'}}
+ ]},
+{id:'rodicia', tag:'Rodina', w:5, min:45,
+ t:'Rodičia potrebujú pomoc — opatrovateľka a doplatky na lieky.',
+ lesson:'Sendvičová generácia platí naraz za deti aj rodičov. Práve preto sa najviac oplatí investovať v tridsiatke, kým je voľný priestor v rozpočte najväčší.',
+ opts:[
+  {l:'Prispievať 250 € mesačne', d:'2 roky', f:s=>{s.temps.push({kind:'cost',value:3000,years:2,n:'pomoc rodičom'}); s.sat+=3; return 'Prispievaš 250 € mesačne.'}},
+  {l:'Pomôcť len časom, nie peniazmi', d:'−4 spokojnosť', f:s=>{s.sat-=4; return 'Chodíš častejšie, peniaze nedávaš.'}}
+ ]},
+{id:'skola_dieta', tag:'Rodina', w:6, min:42, when:s=>s.kids>0,
+ t:'Najstaršie dieťa ide na vysokú do Bratislavy. Internát, strava, doprava.',
+ lesson:'Toto je výdavok, ktorý vidíš 18 rokov dopredu. Presne na takéto ciele existuje pravidelné investovanie malej sumy od narodenia dieťaťa.',
+ opts:[
+  {l:'Platiť celé štúdium', d:'−4 200 €/rok, 3 roky', f:s=>{s.temps.push({kind:'cost',value:4200,years:3,n:'štúdium dieťaťa'}); s.sat+=4; return 'Platíš štúdium.'}},
+  {l:'Polovicu, zvyšok si zarobí', d:'−2 100 €/rok, 3 roky', f:s=>{s.temps.push({kind:'cost',value:2100,years:3,n:'štúdium dieťaťa'}); return 'Delíte sa. Dieťa popri škole pracuje.'}}
+ ]},
+{id:'energie', tag:'Ekonomika', w:6, min:20,
+ t:'Regulátor schválil zdraženie energií. Zálohy idú hore o 60 € mesačne.',
+ lesson:'Fixné náklady sú tichý zabijak rozpočtu — raz nastavené idú každý mesiac. Raz za rok stojí za to prejsť si všetky pravidelné platby a zrušiť to, čo nepoužívaš.',
+ opts:[
+  {l:'Prijať a znížiť spotrebu', d:'−30 €/mes.', f:s=>{s.temps.push({kind:'cost',value:360,years:3,n:'drahšie energie'}); return 'Kúril si menej, zdraželo aj tak.'}},
+  {l:'Investovať do zateplenia a spotrebičov', d:'−3 500 € teraz', f:s=>{spend(3500,'úsporné opatrenia'); return 'Vyššia investícia, nižšie účty do konca života.'}}
+ ]},
+{id:'zivnost', tag:'Kariéra', w:5, min:28, max:52, once:true, when:s=>!s.freelancer && ['elektro','obchod','marketing','it','ucto','gastro'].includes(s.role),
+ t:'Máš na stole ponuku robiť to isté na živnosť pre troch klientov. Príjem o 45 % vyšší, ale bez dovolenky, nemocenskej a s vlastnými odvodmi.',
+ lesson:'Vyšší príjem živnostníka je čiastočne len presun rizika na teba. Pravidlo: bez šesťmesačnej rezervy a bez poistenia príjmu do toho nejsť.',
+ opts:[
+  {l:'Ísť na svoje', d:'+35 % príjem, vyššie riziko', f:s=>{s.incomeM*=1.35; s.freelancer=true; s.sat+=3; return 'Si na svojom. Príjem '+eur(s.incomeM)+', ale žiadna istota.'}},
+  {l:'Zostať v zamestnaní', d:'', f:s=>{ return 'Zostal si na trvalý pomer.'}}
+ ]},
+{id:'krypto', tag:'Riziko', w:6, min:22,
+ t:'Kryptomena, o ktorej hovorí celý internet, narástla za rok o 400 %. Kolega hovorí, že je "ešte skoro".',
+ lesson:'Špekulácia nie je investovanie. Ak do niečoho takého ideš, plati pravidlo: maximálne suma, o ktorú si vieš dovoliť prísť celú, a nikdy nie z rezervy.',
+ opts:[
+  {l:'Vložiť 5 000 €', d:'veľmi vysoké riziko', f:s=>{ if(s.cash+s.save<5000) return 'Nemal si voľných 5 000 €.'; spend(5000,'krypto'); const r=rand();
+    if(r<.35){ s.cash+=15000; s.sat+=4; return 'Vyšlo to. Predal si za 15 000 €. Nabudúce to takto dopadnúť nemusí.'}
+    if(r<.6){ s.cash+=4600; return 'Skončil si zhruba na svojom, po poplatkoch mierne v mínuse.'}
+    s.sat-=5; return 'Prepad o 85 %. Z 5 000 € zostalo 750 €.'}},
+  {l:'Vložiť 500 € pre zábavu', d:'malé riziko', f:s=>{ spend(500,'krypto'); if(rand()<.35){s.cash+=1500; return 'Z 500 € je 1 500 €.'} return 'Z 500 € zostalo 120 €. Zaplatená skúsenosť.'}},
+  {l:'Držať sa plánu', d:'0 €', f:s=>{ return 'Pokračuješ v pravidelnom investovaní podľa plánu.'}}
+ ]},
+{id:'povysenie', tag:'Kariéra', w:7, min:26, max:58,
+ t:'Ponúkli ti vedenie tímu. Viac zodpovednosti, viac hodín.',
+ lesson:'Rast príjmu je najsilnejší finančný nástroj v prvej polovici kariéry — silnejší než šetrenie na kávach. V druhej polovici to preberá zložené úročenie.',
+ opts:[
+  {l:'Prijať', d:'+14 % príjem, −4 spokojnosť', f:s=>{s.incomeM*=1.14; s.sat-=4; return 'Vedieš tím. Plat '+eur(s.incomeM)+'.'}},
+  {l:'Odmietnuť a chrániť si čas', d:'+3 spokojnosť', f:s=>{s.sat+=3; return 'Zostávaš pri svojej práci a voľných večeroch.'}}
+ ]},
+{id:'zubar', tag:'Zdravie', w:6, min:22,
+ t:'Dva implantáty. Poisťovňa hradí zlomok, doplatok 1 900 €.',
+ lesson:'Nečakané výdavky v rozmedzí 500–3 000 € prídu takmer každý rok. To nie je smola, to je normálny život — a preto rezerva nie je luxus.',
+ opts:[
+  {l:'Zaplatiť z rezervy', d:'−1 900 €', f:s=>{spend(1900,'zubár'); return 'Zaplatené.'}},
+  {l:'Odložiť na neskôr', d:'−3 spokojnosť, drahšie neskôr', f:s=>{s.sat-=3; s.temps.push({kind:'cost',value:3200,years:1,n:'odložený zákrok'}); return 'Odložil si to. O rok to bude komplikovanejšie a drahšie.'}}
+ ]},
+{id:'neplatic', tag:'Prenájom', w:8, min:20, when:s=>s.rentals.some(r=>!r.vacant),
+ t:'Nájomník v jednom z tvojich bytov prestal platiť. Tvrdí, že prišiel o prácu, a sťahovať sa nechce.',
+ lesson:'Vypratanie neplatiča trvá na Slovensku bežne cez rok a súd platíš ty. Preto sa robí depozit vo výške dvoch nájmov, dôsledná previerka nájomníka a v zmluve notárska zápisnica o vyprataní.',
+ opts:[
+  {l:'Riešiť to súdne', d:'−1 400 € na právnika, dlho', f:s=>{const r=pickRental(s,true); spend(1400,'právnik'); if(r) r.vacant=true; s.sat-=4; return 'Rok bez nájmu a 1 400 € za právnika. Byt '+(r?r.n:'')+' je konečne voľný.'}},
+  {l:'Dohodnúť sa a odpustiť dlh', d:'−3 mesiace nájmu', f:s=>{const r=pickRental(s,true); if(r) spend(r.rentM*3,'nezaplatený nájom'); return 'Odišiel bez škandálu, tri nájmy si už neuvidel.'}}
+ ]},
+{id:'inv_oprava', tag:'Prenájom', w:6, min:20, when:s=>s.rentals.length>0,
+ t:'V investičnom byte praskla stúpačka. Bytový dom rozhodol o rekonštrukcii rozvodov.',
+ lesson:'Pri prenájme počítaj s údržbou zhruba 1 % hodnoty bytu ročne. Výnos z prenájmu, ktorý túto položku nezaráta, je len na papieri.',
+ opts:[{l:'Zaplatiť podiel', d:'', f:s=>{const r=pickRental(s); const c=Math.round(r.v*.03); spend(c,'rekonštrukcia'); return 'Podiel na rekonštrukcii bytu '+r.n+': '+eur(c)+'. Hodnota bytu mierne stúpla.'}}]},
+{id:'najom_boom', tag:'Prenájom', w:5, min:20, when:s=>s.rentals.length>0,
+ t:'V okolí bytu otvorili veľký závod. Dopyt po nájmoch vyskočil.',
+ lesson:'Poloha rozhoduje o nájme aj o cene. Byt kupovaný len podľa výnosovej tabuľky bez znalosti lokality je stávka, nie investícia.',
+ opts:[{l:'Zvýšiť nájom o 12 % vo všetkých bytoch', d:'', f:s=>{s.rentals.forEach(r=>r.rentM*=1.12); return 'Nové nájmy spolu '+eur(s.rentals.reduce((a,r)=>a+r.rentM,0))+' mesačne.'}},
+       {l:'Nechať nájmy, udržať dobrých nájomníkov', d:'', f:s=>{s.rentals.forEach(r=>r.vacant=false); return 'Nájomníci ostávajú, príjem máš istý.'}}]},
+{id:'biz_zakazka', tag:'Firma', w:8, min:20, when:s=>!!s.biz,
+ t:'Prišiel dopyt na veľkú zákazku. Zvládneš ju len ak najmeš ľudí a predfinancuješ materiál.',
+ lesson:'Rast firmy takmer vždy najprv spotrebuje hotovosť a až potom prinesie zisk. Väčšina firiem nekrachuje na nedostatku zákaziek, ale na nedostatku prevádzkového kapitálu.',
+ opts:[
+  {l:'Vziať ju a predfinancovať', d:'−12 000 € teraz', f:s=>{ if(s.cash+s.save<12000) return 'Nemal si voľnú hotovosť na predfinancovanie. Zákazka išla konkurencii.'; spend(12000,'predfinancovanie zákazky'); if(rand()<.7){s.incomeM*=1.3; s.biz.value=bizWorth(); return 'Zákazka vyšla — zisk aj hodnota firmy vyskočili o tretinu.'} s.incomeM*=.92; s.biz.value=bizWorth(); return 'Odberateľ zaplatil s polročným meškaním a časť si musel odpísať.'}},
+  {l:'Odmietnuť, zostať pri istote', d:'', f:s=>{ return 'Odmietol si. Firma rastie pomaly, ale bez rizika.'}}
+ ]},
+{id:'biz_odberatel', tag:'Firma', w:6, min:20, when:s=>!!s.biz,
+ t:'Najväčší odberateľ, ktorý ti robí polovicu tržieb, oznámil, že končí spoluprácu.',
+ lesson:'Ak jeden klient tvorí viac ako tretinu tržieb, nie je to klient — je to tvoj zamestnávateľ bez zákonníka práce. Diverzifikácia odberateľov je to isté ako diverzifikácia portfólia.',
+ opts:[
+  {l:'Zháňať nových klientov', d:'−1 rok príjmu', f:s=>{s.incomeM*=.75; s.biz.value=bizWorth(); s.temps.push({kind:'income',value:.8,years:1,n:'výpadok tržieb'}); return 'Rok si zháňal náhradu. Zisk firmy klesol o štvrtinu.'}},
+  {l:'Investovať do marketingu', d:'−8 000 €', f:s=>{ if(s.cash+s.save<8000) return 'Nemal si na marketing. Firma sa scvrkla.'; spend(8000,'marketing'); if(rand()<.65){ s.incomeM*=1.02; s.biz.value=bizWorth(); return 'Marketing zabral — traja menší klienti namiesto jedného veľkého, riziko je rozložené.'} s.incomeM*=.85; s.biz.value=bizWorth(); return 'Marketing nepriniesol dosť klientov, firma sa zmenšila.'}}
+ ]},
+{id:'auto_tlak', tag:'Spotreba', w:6, min:26, when:s=>!!s.car,
+ t:'Susedovi priviezli nové SUV. Predajca ti počíta lízing na "len 320 € mesačne".',
+ lesson:'Auto je nástroj, nie investícia. Nové auto stratí 20–25 % hodnoty v prvom roku. Trojročné ojazdené má 90 % úžitku za 60 % ceny.',
+ opts:[
+  {l:'Nové SUV na lízing', d:'320 €/mes. na 6 rokov', f:s=>{const got=s.car?Math.round(s.car.v*.85):0; if(got){s.save+=got;} s.loans.push({n:'Lízing SUV',bal:23040,rate:.07,pay:320}); s.car={v:26000}; s.sat+=6; return 'Nové SUV pred domom, 320 € mesačne na šesť rokov.'+(got?' Staré auto si predal za '+eur(got)+'.':'')}},
+  {l:'Trojročné ojazdené za hotové', d:'−11 000 €', f:s=>{ const got=s.car?Math.round(s.car.v*.85):0; if(s.cash+s.save+got<11000) return 'Nemáš na to hotovosť. Zostávaš pri starom aute.'; if(got) s.save+=got; spend(11000,'ojazdené auto'); s.car={v:11000}; s.sat+=4; return 'Solídne ojazdené auto bez splátky.'+(got?' Staré si predal za '+eur(got)+'.':'')}},
+  {l:'Nechať staré auto', d:'0 €', f:s=>{ return 'Staré auto jazdí ďalej.'}}
+ ]}
+];
+
+/* ---------- efekty ---------- */
+function pickRental(s, occupiedOnly){
+  const pool = occupiedOnly ? s.rentals.filter(r=>!r.vacant) : s.rentals;
+  return pool.length ? pool[Math.floor(rand()*pool.length)] : null;
+}
+function leaveParents(s){ if(s.withParents){ s.withParents=false; s.renting=true; s.rent=RENT_BASE*s.infl; } }
+function childCost(){ return S.kids*260; }
+
+function spend(amount, label){
+  let left = amount;
+  const fromCash = Math.min(S.cash, left); S.cash -= fromCash; left -= fromCash;
+  if(left>0){ const f = Math.min(S.save, left); S.save -= f; left -= f; }
+  if(left>0){ const f = Math.min(S.inv, left); S.inv -= f; left -= f; if(f>0) pushLog('Musel si predať investície za '+eur(f)+' ('+label+').'); }
+  if(left>0){
+    const debtNow = S.loans.reduce((a,l)=>a+l.bal,0);
+    const limit = Math.max(0, monthlyIncome()*14 - debtNow);
+    const take = Math.min(left, limit);
+    if(take > 50){
+      S.loans.push({n:'Spotrebný úver ('+label+')', bal:take, rate:.115, pay: take*.0221});
+      S.stats.feesPaid += take*.35;
+      pushLog('Chýbali peniaze — spotrebný úver '+eur(take)+' pri 11,5 %. Celkovo vrátiš '+eur(take*1.32)+' (preplatenie 32 %).');
+    }
+    if(left - take > 50){
+      const rest = left - take;
+      if(rand()<.5 && rest < monthlyIncome()*6){
+        S.loans.push({n:'Nebankovka', bal:rest, rate:.32, pay: rest*.042});
+        S.stats.feesPaid += rest*1.5;
+        S.sat -= 5;
+        pushLog('Banka ťa odmietla, tak si šiel do nebankovky: '+eur(rest)+' pri 32 %. Celkovo vrátiš '+eur(rest*2.5)+' — preplatenie 152 %.');
+      } else {
+        emergencyCuts(); S.sat -= 5;
+        pushLog('Banka ti už nepožičia a nebankovke si sa vyhol. Nezaplatené účty '+eur(rest)+' si vyriešil škrtmi.');
+      }
+    }
+  }
+}
+
+function resolveRental(r, infl){
+  r.v *= (1 + infl + .002);
+  r.rentM *= (1 + infl);
+  // amortizácia hypotéky na investičný byt
+  if(r.mortgage>0){
+    const interest = r.mortgage*r.rate;
+    const yearPay = Math.min(r.pay*12, r.mortgage+interest);
+    r.mortgage = Math.max(0, r.mortgage + interest - yearPay);
+    S.stats.feesPaid += interest;
+    r.years = Math.max(0, r.years-1);
+    if(r.mortgage<1){ r.pay=0; pushLog('Hypotéka na byt '+r.n+' je splatená — celý nájom je odteraz tvoj.'); }
+  }
+  // neobsadenosť a údržba
+  r.vacant = rand() < .14;
+  if(r.vacant) pushLog('Byt '+r.n+' bol tento rok bez nájomníka. Splátka aj tak beží.');
+  spend(r.v*.006, 'údržba bytu '+r.n);
+}
+
+/* ---------- vlastná firma ---------- */
+function bizWorth(){
+  if(!S.biz) return 0;
+  return Math.max(S.biz.extra, S.incomeM*12*S.biz.mult + S.biz.extra);
+}
+function resolveBiz(){
+  const b = S.biz;
+  b.years++;
+  const g = gauss(.028 + b.staff*.016, .21 + b.staff*.02);
+  S.incomeM = clamp(S.incomeM*(1+g), ROLES[S.role].net*S.infl*.35, incomeCeiling());
+  b.value = bizWorth();
+  const floor = ROLES[S.role].net*S.infl*.5;
+  if(S.incomeM < floor) b.bad++; else b.bad = 0;
+  if(b.bad >= 2 || (rand() < .028 && b.years>1)){
+    const lost = Math.round(b.capital + b.extra);
+    S.biz = null; S.freelancer = false;
+    S.incomeM = ROLES[S.role].net * S.infl * 1.05;
+    S.level = Math.max(1, S.level-1); S.sat -= 10;
+    pushLog('Firma skončila. Prišiel si o vložený kapitál (' + eur(lost) + ') a vraciaš sa do zamestnania za ' + eur(S.incomeM) + '.');
+    return;
+  }
+  if(g < -.18) pushLog('Slabý rok vo firme — zisk klesol o '+Math.round(-g*100)+' %, hodnota firmy s ním.');
+  if(g > .30) pushLog('Silný rok vo firme — zisk vyskočil o '+Math.round(g*100)+' %.');
+}
+
+function emergencyCuts(){
+  const order = ['luxusny','pohodlny','bezny','skromny'];
+  const i = order.indexOf(S.lifestyle);
+  if(i < order.length-1){
+    S.lifestyle = order[i+1]; S.sat -= 4;
+    pushLog('Peniaze prestali stačiť — musel si zísť na životný štýl "'+LIFESTYLE[S.lifestyle].n.toLowerCase()+'".');
+    return;
+  }
+  if(S.car){ S.cash += S.car.v*.8; pushLog('Musel si predať auto, aby si vykryl rozpočet.'); S.car=null; S.sat-=4; return; }
+  if(S.renting && !S.withParents){ S.rent *= .85; S.sat -= 4; pushLog('Presťahoval si sa do lacnejšieho bývania.'); }
+}
+
+/* ============================================================
+   ROČNÝ CYKLUS
+============================================================ */
+function recalcMortgage(){
+  if(S.mortgage<=0){S.mPay=0;return}
+  const n = Math.max(1, S.mYears*12), r = S.mRate/12;
+  S.mPay = r>0 ? S.mortgage*r/(1-Math.pow(1+r,-n)) : S.mortgage/n;
+}
+
+function resolveYear(){
+  const rep = {};
+  // dočasné efekty
+  let extraCost = 0, gift = 0;
+  S.temps = S.temps.filter(t=>{
+    if(t.kind==='cost') extraCost += t.value;
+    if(t.kind==='gift') gift += t.value/t.years;
+    t.years--; return t.years>0;
+  });
+
+  const inc = monthlyIncome()*12 + gift;
+  const cost = monthlyCosts()*12 + extraCost;
+  rep.inc = inc; rep.cost = cost;
+
+  // dlhy
+  let debtPaid = 0;
+  S.loans.forEach(l=>{
+    const yearPay = Math.min(l.pay*12, l.bal*(1+l.rate));
+    const interest = l.bal*l.rate;
+    l.bal = Math.max(0, l.bal + interest - yearPay);
+    debtPaid += yearPay; S.stats.feesPaid += interest;
+  });
+  S.loans = S.loans.filter(l=>l.bal>1);
+  if(S.mortgage>0){
+    const interest = S.mortgage*S.mRate;
+    const yearPay = Math.min(S.mPay*12, S.mortgage+interest);
+    S.mortgage = Math.max(0, S.mortgage + interest - yearPay);
+    debtPaid += yearPay; S.stats.feesPaid += interest;
+    S.mYears = Math.max(0, S.mYears-1);
+    if(S.mortgage<1){ S.mPay=0; pushLog('Hypotéka je splatená.'); }
+  }
+  rep.debt = debtPaid;
+
+  let free = inc - cost - debtPaid;
+  rep.free = free;
+
+  // rozdelenie prebytku / krytie schodku
+  if(free > 0){
+    const a = S.alloc;
+    const toSave = free*a.save/100;
+    const toInv  = free*a.inv/100;
+    let toDds  = S.ddsOn ? Math.min(free*a.dds/100, 1200) : 0;
+    S.save += toSave;
+    S.inv  += toInv; S.stats.invested += toInv;
+    if(toDds>0){ S.dds += toDds; const bonus = Math.min(toDds, DDS_MAX)*.19; S.dds += bonus; rep.taxBonus = bonus; }
+    const spendFree = free - toSave - toInv - toDds;
+    S.cash = Math.min(S.cash + spendFree*.10, monthlyCosts()*1.5);
+    S.sat += clamp(spendFree/3000, 0, 2.4);
+    rep.toSave=toSave; rep.toInv=toInv; rep.toDds=toDds;
+  } else {
+    const need = -free;
+    if(S.cash + S.save + S.inv < need*1.2) emergencyCuts();
+    spend(need, 'schodok rozpočtu');
+    S.sat -= 2;
+    rep.deficit = need;
+  }
+
+  // výnosy
+  const R = RISK[S.risk];
+  let mkt = gauss(R.mean, R.sd);
+  if(rand()<.06) mkt = -Math.abs(rnd(.18,.38));
+  const invBefore = S.inv;
+  S.inv = Math.max(0, S.inv*(1+mkt) - S.inv*.005);
+  S.dds = Math.max(0, S.dds*(1+mkt*.75) - S.dds*.014);
+  S.save *= (1+SAVE_RATE);
+  rep.mkt = mkt; rep.invGain = S.inv - invBefore;
+
+  // inflácia, príjem, majetok
+  const infl = clamp(gauss(.028,.012), .002, .09);
+  S.infl *= (1+infl);
+  const RL = ROLES[S.role];
+  S.incomeM *= (1 + infl + RL.g + rnd(-.004,.008));
+  S.incomeM = Math.min(S.incomeM, incomeCeiling());
+  S.incVar = clamp(1 + gauss(0, RL.sd), .55, 1.7);
+  if(S.level < LEVELS.length-1 && S.incomeM > ROLES[S.role].net*S.infl*(S.freelancer?1.35:1)*[1,1.25,1.65,2.1][S.level+1]*.98) S.level++;
+  if(S.studying>0){
+    S.studying--;
+    if(S.studying===0){ S.edu = Math.max(S.edu,1); pushLog('Dokončil si vysokú školu popri práci. Otvorili sa ti nové pozície.'); }
+  }
+  if(S.home>0) S.home *= (1 + infl + .005);
+  if(S.car) S.car.v *= .85;
+  S.rentals.forEach(r=>resolveRental(r, infl));
+  if(S.biz) resolveBiz();
+  rep.infl = infl;
+
+  if(S.unemployed>0) S.unemployed = Math.max(0, S.unemployed-12);
+
+  // spokojnosť
+  const rm = reserveMonths();
+  S.sat += LIFESTYLE[S.lifestyle].sat*.12;
+  if(rm < 3) S.sat -= 2.5; else if(rm > 6) S.sat += .8;
+  const debtTotal = S.loans.reduce((a,l)=>a+l.bal,0);
+  if(debtTotal > monthlyIncome()*6) S.sat -= 2;
+  if(!S.renting) S.sat += .6;
+  if(S.homeType==='dom') S.sat += .4;
+  if(S.kids>0) S.sat += .3*Math.min(S.kids,3);
+  if(S.biz) S.sat += .2;
+  S.sat += (62 - S.sat)*.10;
+  S.sat = clamp(S.sat, 5, 100);
+
+  // životné ciele s termínmi
+  if(!S.goals.home && !S.renting && !S.withParents) { S.goals.home = S.age; pushLog('✓ Cieľ splnený: vlastné bývanie (vek '+S.age+').'); }
+  if(!S.goals.reserve && reserveMonths()>=6 && S.age>=25){ S.goals.reserve = S.age; pushLog('✓ Cieľ splnený: rezerva 6 mesiacov (vek '+S.age+').'); }
+
+  // finančná nezávislosť
+  if(!S.fiAge && (S.inv+S.dds+S.save)*.04 >= annualCosts() && S.age>25){
+    S.fiAge = S.age;
+    pushLog('★ Finančná nezávislosť dosiahnutá — pasívny príjem pokrýva tvoje výdavky.');
+  }
+  return rep;
+}
+
+function drawEvent(){
+  const pool = EVENTS.filter(e =>
+    S.age >= (e.min||0) && S.age <= (e.max||99) &&
+    !(e.once && S.seen[e.id]) &&
+    (!e.when || e.when(S)) &&
+    (S.seen[e.id]||0) < (e.once?1:2)
+  );
+  if(!pool.length) return null;
+  const wOf = e => e.wf ? Math.max(.5, e.wf(S)) : (e.w||5);
+  let total = pool.reduce((a,e)=>a+wOf(e),0), r = rand()*total;
+  for(const e of pool){ r -= wOf(e); if(r<=0) return e; }
+  return pool[0];
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function render(){
+  $('stamp').innerHTML = 'rok <b>'+S.year+'</b> · vek <b>'+S.age+'</b> · seed <b>'+S.seed+'</b>';
+  renderRibbon(); renderKpis(); renderStage(); renderBudget(); renderAssets(); renderLog();
+}
+
+function renderRibbon(){
+  const W=960, H=132, pad=6;
+  const h = S.hist;
+  const vals = h.map(p=>p.nw);
+  let min = Math.min(0, ...vals), max = Math.max(1000, ...vals);
+  const span = max-min || 1;
+  const x = a => pad + (a - S.startAge)/(65 - S.startAge)*(W-2*pad);
+  const y = v => H-22 - (v-min)/span*(H-40);
+  let path = '', area = '';
+  h.forEach((p,i)=>{ const px=x(p.age).toFixed(1), py=y(p.nw).toFixed(1); path += (i?'L':'M')+px+' '+py+' '; });
+  if(h.length>1) area = path + 'L'+x(h[h.length-1].age).toFixed(1)+' '+y(0)+' L'+x(h[0].age).toFixed(1)+' '+y(0)+' Z';
+  let ticks='';
+  for(let a=S.startAge; a<=65; a+=1){
+    const px=x(a), major = a%5===0;
+    ticks += '<line x1="'+px.toFixed(1)+'" y1="'+(H-16)+'" x2="'+px.toFixed(1)+'" y2="'+(H-(major?8:12))+'" stroke="'+(a<=S.age?'#E8B33A':'#2A5148')+'" stroke-width="'+(major?1.4:.8)+'"/>';
+    if(major) ticks += '<text x="'+px.toFixed(1)+'" y="'+(H-1)+'" fill="#8CA79E" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">'+a+'</text>';
+  }
+  let dots='';
+  h.forEach(p=>{ if(p.ev) dots += '<circle cx="'+x(p.age).toFixed(1)+'" cy="'+y(p.nw).toFixed(1)+'" r="2.6" fill="#E4664A"/>'; });
+  const zero = y(0);
+  $('ribbonSvg').innerHTML =
+    '<line x1="0" y1="'+zero+'" x2="'+W+'" y2="'+zero+'" stroke="#2A5148" stroke-width="1" stroke-dasharray="3 4"/>'+
+    (area?'<path d="'+area+'" fill="rgba(111,211,165,.14)"/>':'')+
+    '<path d="'+path+'" fill="none" stroke="#6FD3A5" stroke-width="2"/>'+ dots + ticks;
+  const nw = netWorth();
+  $('ribbonNote').innerHTML = 'čistý majetok <b class="'+(nw>=0?'pos':'neg')+'" style="font-family:var(--mono)">'+eur(nw)+'</b>';
+}
+
+function renderKpis(){
+  const nw = netWorth(), free = monthlyFree(), rm = reserveMonths();
+  const debt = S.mortgage + S.loans.reduce((a,l)=>a+l.bal,0);
+  const k = [
+    ['Čistý majetok', eur(nw), nw>=0?'pos':'neg', '≈ '+eur(nw/S.infl)+' v dnešných cenách'],
+    ['Rezerva', eur(S.save+S.cash), rm<3?'neg':(rm>=6?'pos':''), rm.toFixed(1).replace('.',',')+' mesiaca výdavkov'],
+    ['Investície', eur(S.inv+S.dds), 'acc', RISK[S.risk].n.toLowerCase()+(S.ddsOn?' + III. pilier':'')],
+    ['Dlhy', eur(debt), debt>0?'neg':'', S.mortgage>0?'z toho hypotéka '+eur(S.mortgage):(S.loans.length?S.loans.length+' úver(y)':'bez dlhov')],
+    ['Voľné mesačne', eur(free), free>=0?'pos':'neg', 'príjem '+eur(monthlyIncome())],
+    ['Práca', S.biz? 'Majiteľ' : LEVELS[S.level], S.biz?'acc':'', S.biz? S.biz.n : ROLES[S.role].n+(S.freelancer?' (živnosť)':'')],
+    ['Pasívny príjem', eur(passiveIncome()), '', 'pri výbere 4 % ročne'],
+    ['Spokojnosť', Math.round(S.sat)+' / 100', S.sat<40?'neg':(S.sat>70?'pos':''), S.fiAge?('nezávislosť od '+S.fiAge+' r.'):'']
+  ];
+  $('kpis').innerHTML = k.map(([l,v,c,s])=>
+    '<div class="kpi"><span class="lbl">'+l+'</span><span class="val '+c+'">'+v+'</span><span class="sub">'+s+'</span></div>').join('');
+}
+
+function renderStage(){
+  const st = $('stage');
+  if(S.phase==='plan'){
+    const tips = [];
+    if(S.biz && reserveMonths()<6) tips.push('Podnikáš s rezervou pod 6 mesiacov. Firma s výkyvom tržieb potrebuje väčší vankúš než zamestnanec, nie menší.');
+    if(S.rentals.length>1 && reserveMonths()<5) tips.push('Máš viac bytov a tenkú rezervu. Ak sa uvoľnia dva naraz, splátky bežia ďalej z tvojho vrecka.');
+    if(S.age>=28 && S.age<=34 && !S.partner) tips.push('Okolo tridsiatky sa väčšine ľudí mení domácnosť aj rozpočet — rodinu vieš naplánovať v sekcii Rodina, nie len čakať na udalosť.');
+    if(reserveMonths()<3) tips.push('Rezerva je pod 3 mesiace výdavkov — jedna nečakaná udalosť ťa pošle do úveru.');
+    if(monthlyFree()<0) tips.push('Míňaš viac, než zarábaš. Zníž životný štýl alebo splať drahé úvery.');
+    if(S.incomeM >= incomeCeiling()*.97 && S.age<55) tips.push('V tejto pozícii si na platovom strope. Vyšší príjem už príde len zmenou odboru alebo doplnením kvalifikácie.');
+    if(S.inv===0 && S.age>26) tips.push('Zatiaľ neinvestuješ. Každý rok odkladu je jeden rok zloženého úročenia navyše, ktorý už nedobehneš.');
+    if(S.loans.some(l=>l.rate>.09)) tips.push('Máš drahý spotrebný úver. Splatiť ho je istý výnos 11 % — viac, než čakáš od trhu.');
+    st.innerHTML = '<span class="event-tag">Rok '+S.year+' · plánovanie</span>'+
+      '<h2 class="display">Máš '+S.age+' rokov</h2>'+
+      '<p class="hint" style="font-size:14px">Nastav rozpočet a veľké rozhodnutia vpravo. Keď budeš spokojný, prežij rok.</p>'+
+      (tips.length? '<div class="lesson"><b>Na čo si dať pozor</b>'+tips.map(t=>'<div>· '+t+'</div>').join('')+'</div>' : '')+
+      '<div class="btn-row"><button class="btn-main" onclick="playYear()">Prežiť rok '+S.year+' ▸</button></div>';
+  }
+  else if(S.phase==='event'){
+    const e = S.curEvent;
+    st.innerHTML = '<span class="event-tag">'+e.tag+' · '+S.year+'</span>'+
+      '<h2 class="display">Udalosť</h2>'+
+      '<p style="font-size:15.5px;margin:0 0 14px">'+e.t+'</p>'+
+      e.opts.map((o,i)=>'<button class="opt" onclick="chooseOpt('+i+')"><b>'+o.l+'</b><small>'+(o.d||'')+'</small></button>').join('');
+  }
+  else if(S.phase==='summary'){
+    const r = S.rep;
+    const rowsHtml = [
+      ['Čistý príjem za rok', eur(r.inc)],
+      ['Životné náklady', '−'+eur(r.cost)],
+      ['Splátky dlhov', r.debt>0? '−'+eur(r.debt) : '—'],
+      ['Zostalo', (r.free>=0?'':'−')+eur(Math.abs(r.free))],
+      ['Do rezervy', r.toSave?eur(r.toSave):'—'],
+      ['Do investícií', r.toInv?eur(r.toInv):'—'],
+      ['Do III. piliera', r.toDds?eur(r.toDds)+(r.taxBonus?' (+'+eur(r.taxBonus)+' daňový bonus)':''):'—'],
+      ['Výnos portfólia', pct(r.mkt)+'  ('+(r.invGain>=0?'+':'−')+eur(Math.abs(r.invGain))+')'],
+      ['Inflácia', pct(r.infl)]
+    ];
+    st.innerHTML = '<span class="event-tag">Ročná uzávierka '+S.year+'</span>'+
+      '<h2 class="display">Rok je za tebou</h2>'+
+      '<div class="rows" style="margin-top:10px">'+rowsHtml.map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+      (S.evMsg? '<p style="margin:14px 0 0;font-size:14.5px">'+S.evMsg+'</p>':'')+
+      (S.evLesson? '<div class="lesson"><b>Poučenie</b>'+S.evLesson+'</div>':'')+
+      '<div class="btn-row"><button class="btn-main" onclick="nextYear()">'+(S.age>=65?'Uzavrieť život ▸':'Ďalej do roku '+(S.year+1)+' ▸')+'</button></div>';
+  }
+}
+
+function renderBudget(){
+  const free = monthlyFree();
+  const a = S.alloc;
+  const rest = Math.max(0, 100 - a.save - a.inv - (S.ddsOn?a.dds:0));
+  const seg = (w,c)=> w>0 ? '<i style="width:'+w+'%;background:'+c+'"></i>' : '';
+  $('budget').innerHTML =
+   '<h3 style="margin-top:0">Rozpočet — čo urobiť s prebytkom</h3>'+
+   '<p class="hint" style="margin-bottom:10px">Tento rok ti po výdavkoch a splátkach zostáva <b class="'+(free>=0?'pos':'neg')+'">'+eur(free)+'</b> mesačne. Rozdeľ ich:</p>'+
+   '<div class="freebar" id="freebar">'+seg(a.save,'var(--sky)')+seg(a.inv,'var(--mint)')+seg(S.ddsOn?a.dds:0,'var(--gold)')+seg(rest,'var(--coral)')+'</div>'+
+   '<p class="hint" style="margin-bottom:12px"><span style="color:var(--sky)">▪</span> rezerva <span style="color:var(--mint)">▪</span> investície <span style="color:var(--gold)">▪</span> III. pilier <span style="color:var(--coral)">▪</span> voľné míňanie</p>'+
+   sliderHtml('save','Núdzová rezerva (sporiaci účet, 2,5 %)') +
+   sliderHtml('inv','Investície ('+RISK[S.risk].n.toLowerCase()+')') +
+   (S.ddsOn? sliderHtml('dds','III. pilier (daňová úľava do 180 €)') : '') +
+   '<p class="hint">Zvyšok ide na bežné míňanie — zvyšuje spokojnosť, nie majetok.</p>'+
+
+   '<h3>Veľké rozhodnutia</h3><div class="chips">'+
+   (S.withParents ? '<button class="chip" onclick="moveOut()">Odsťahovať sa od rodičov</button>' : '')+
+   (S.renting ? '<button class="chip" onclick="modalHome()">Kúpiť vlastné bývanie</button>' : '<button class="chip" onclick="modalSellHome()">Predať '+(S.homeType==='dom'?'dom':'byt')+'</button>')+
+   '<button class="chip" onclick="modalCar()">'+(S.car?'Predať alebo vymeniť auto':'Kúpiť auto')+'</button>'+
+   '<button class="chip" onclick="modalJob()">'+(S.biz? 'Firma: '+S.biz.n : 'Práca: '+ROLES[S.role].n)+'</button>'+
+   '<button class="chip" onclick="modalFamily()">Rodina'+(S.partner?(S.kids?' · '+S.kids+' deti':' · partner'):'')+'</button>'+
+   '<button class="chip" onclick="modalRental()">Investičné byty'+(S.rentals.length?' ('+S.rentals.length+')':'')+'</button>'+
+   '<button class="chip" onclick="modalLifestyle()">Životný štýl: '+LIFESTYLE[S.lifestyle].n+'</button>'+
+   '<button class="chip" onclick="modalRisk()">Portfólio: '+RISK[S.risk].n+'</button>'+
+   '<button class="chip" onclick="modalIns()">Poistenia</button>'+
+   '<button class="chip" onclick="modalAdvisor()" style="border-color:var(--gold);color:var(--gold)">☰ Finančný poradca</button>'+
+   (S.ddsOn ? '' : '<button class="chip" onclick="joinDds()">Vstúpiť do III. piliera</button>')+
+   '<button class="chip" onclick="modalCourse()">Rekvalifikácia (3 000 €)</button>'+
+   (S.loans.length? '<button class="chip" onclick="modalRepay()">Mimoriadne splatiť úver</button>':'')+
+   '</div>';
+}
+function sliderHtml(k,label){
+  return '<div class="slider-row"><label>'+label+'<span class="v" id="v_'+k+'">'+S.alloc[k]+' %</span></label>'+
+    '<input id="s_'+k+'" type="range" min="0" max="100" step="5" value="'+S.alloc[k]+'" oninput="setAlloc(\''+k+'\',this.value)"></div>';
+}
+function setAlloc(k,v){
+  S.alloc[k] = +v;
+  let sum = S.alloc.save + S.alloc.inv + (S.ddsOn?S.alloc.dds:0);
+  if(sum>100){
+    const others = ['save','inv','dds'].filter(x=>x!==k && (x!=='dds'||S.ddsOn));
+    let over = sum-100;
+    for(const o of others){ const cut = Math.min(S.alloc[o], over); S.alloc[o]-=cut; over-=cut; if(over<=0)break; }
+  }
+  ['save','inv','dds'].forEach(x=>{
+    const inp=$('s_'+x), lab=$('v_'+x);
+    if(inp){ inp.value = S.alloc[x]; lab.textContent = S.alloc[x]+' %'; }
+  });
+  drawBar();
+}
+function drawBar(){
+  const a=S.alloc, rest=Math.max(0,100-a.save-a.inv-(S.ddsOn?a.dds:0));
+  const seg=(w,c)=> w>0 ? '<i style="width:'+w+'%;background:'+c+'"></i>' : '';
+  const bar=$('freebar'); if(bar) bar.innerHTML = seg(a.save,'var(--sky)')+seg(a.inv,'var(--mint)')+seg(S.ddsOn?a.dds:0,'var(--gold)')+seg(rest,'var(--coral)');
+}
+
+function renderAssets(){
+  const rows = [];
+  rows.push(['Hotovosť', eur(S.cash)]);
+  rows.push(['Núdzová rezerva', eur(S.save)]);
+  rows.push(['Investičné portfólio', eur(S.inv)]);
+  if(S.ddsOn) rows.push(['III. pilier', eur(S.dds)]);
+  if(S.home) rows.push([S.homeType==='dom'?'Rodinný dom':'Vlastný byt', eur(S.home)]);
+  S.rentals.forEach(r=>{ rows.push(['Byt '+r.n, eur(r.v)]);
+    if(r.mortgage>0) rows.push(['  hypotéka '+r.n+' ('+(r.rate*100).toFixed(2)+' %)','−'+eur(r.mortgage)]); });
+  if(S.biz) rows.push(['Hodnota firmy', eur(S.biz.value)]);
+  if(S.car) rows.push(['Auto', eur(S.car.v)]);
+  if(S.mortgage) rows.push(['Hypotéka ('+(S.mRate*100).toFixed(2)+' %)', '−'+eur(S.mortgage)]);
+  S.loans.forEach(l=>rows.push([l.n+' ('+(l.rate*100).toFixed(1)+' %)', '−'+eur(l.bal)]));
+  const insOn = Object.keys(INS).filter(k=>S.ins[k]);
+  $('assets').innerHTML = '<h3 style="margin-top:0">Súvaha</h3><div class="rows">'+
+    rows.map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+
+    '<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span><b>Čistý majetok</b></span><span class="'+(netWorth()>=0?'pos':'neg')+'"><b>'+eur(netWorth())+'</b></span></div>'+
+    '</div><h3>Životné ciele</h3><div class="rows" style="font-size:12px">'+
+    [['Vlastné bývanie do 40', S.goals.home? '✓ v '+S.goals.home : (S.age>40?'✗ po termíne':'do '+(40-S.age)+' r.')],
+     ['Rezerva 6 mesiacov do 50', S.goals.reserve? '✓ v '+S.goals.reserve : (S.age>50?'✗ po termíne':'do '+(50-S.age)+' r.')],
+     ['Finančná nezávislosť do 65', S.fiAge? '✓ v '+S.fiAge : 'pasívny príjem '+eur(passiveIncome())+'/mes.']]
+    .map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+    (S.rentals.length? '<h3>Prenájom ('+S.rentals.length+' '+(S.rentals.length===1?'byt':(S.rentals.length<5?'byty':'bytov'))+')</h3><p class="hint">Po dani a nákladoch '+eur(rentalNet())+'/mes. · splátky '+eur(rentalsPay())+'/mes.<br>Čistý prínos: <b class="'+((rentalNet()-rentalsPay())>=0?'pos':'neg')+'">'+eur(rentalNet()-rentalsPay())+' mesačne</b> · vlastný podiel '+eur(rentalsValue()-rentalsDebt())+
+      (S.rentals.some(r=>r.vacant)?'<br><span class="neg">Prázdne: '+S.rentals.filter(r=>r.vacant).map(r=>r.n).join(', ')+'</span>':'')+'</p>' : '')+
+    (S.biz? '<h3>Firma</h3><p class="hint">'+S.biz.n+' · '+S.biz.years+'. rok · '+(S.biz.staff?S.biz.staff+' zamestnancov':'bez zamestnancov')+'<br>Hodnota '+eur(S.biz.value)+' · vložený kapitál '+eur(S.biz.capital)+'</p>' : '')+
+    '<h3>Krytie rizík</h3><p class="hint">'+
+    (insOn.length? insOn.map(k=>INS[k].n).join(' · ') : 'Žiadne dobrovoľné poistenie. Každá škoda ide z tvojich peňazí.')+
+    '</p><h3>Domácnosť</h3><p class="hint">'+
+    (S.partner?(S.married?'Manželstvo, dvojpríjmová domácnosť':'Spoločná domácnosť, dva príjmy'):'Jeden príjem')+' · '+(S.kids?S.kids+' '+(S.kids===1?'dieťa':(S.kids<5?'deti':'detí')):'bez detí')+' · '+
+    (S.withParents?'bývaš u rodičov':(S.renting?'nájom '+eur(S.rent)+'/mes.':'vlastné bývanie'))+'</p>';
+}
+
+function renderLog(){
+  $('log').innerHTML = S.log.slice(0,60).map(l=>'<p><span class="y">'+l.y+'</span> <b>'+l.t+'</b></p>').join('');
+}
+
+/* ============================================================
+   ROZHODNUTIA (modály)
+============================================================ */
+function modal(html){
+  $('modal-root').innerHTML = '<div class="backdrop" onclick="if(event.target===this)closeModal()"><div class="modal">'+html+
+    '<div class="btn-row"><button onclick="closeModal()">Zavrieť</button></div></div></div>';
+}
+function closeModal(){ $('modal-root').innerHTML=''; render(); }
+
+const HOMES = {
+  b2:  {n:'2-izbový byt',  base:116000, maint:'byt', d:'lacnejšie bývanie, ale s rodinou sa rýchlo zaplní'},
+  b3:  {n:'3-izbový byt',  base:152000, maint:'byt', d:'najbežnejšia voľba rodín, nízke náklady na údržbu'},
+  dom: {n:'Rodinný dom',   base:268000, maint:'dom', d:'záhrada a priestor, ale údržba a energie stoja dvojnásobok bytu'},
+  stavba:{n:'Stavba domu svojpomocne', base:212000, maint:'dom', d:'lacnejšie o pätinu, ale tri roky práce, stresu a rizika preplatenia'}
+};
+function modalHome(kind){
+  const k = kind || 'b3';
+  const H = HOMES[k];
+  const price = Math.round(H.base*S.infl);
+  const own = Math.round(price*.2);
+  modal('<h2 class="display" style="font-size:24px">Kúpa bytu</h2>'+
+   '<div class="chips" style="margin-bottom:12px">'+Object.entries(HOMES).map(([kk,v])=>'<button class="chip'+(k===kk?' on':'')+'" onclick="modalHome(\''+kk+'\')">'+v.n+'</button>').join('')+'</div>'+
+   '<p><b>'+H.n+'</b> — '+H.d+'.<br>Cena <b>'+eur(price)+'</b>. Banka požičia najviac 80 %, takže potrebuješ <b>'+eur(own)+'</b> vlastných zdrojov plus asi '+eur(price*.03)+' na poplatky a zariadenie.</p>'+
+   '<p class="hint">Mesačná údržba a energie: '+eur((H.maint==='dom'?260:MORTGAGE_MAINT)*S.infl)+' oproti dnešnému nájmu '+eur(S.rent)+'. Máš k dispozícii '+eur(S.cash+S.save)+'.'+
+   (k==='stavba'?'<br><b class="acc">Pri stavbe rátaj tri roky s výdavkami navyše a 45 % šancou, že sa rozpočet prekročí o pätinu.</b>':'')+'</p>'+
+   '<div style="margin-top:12px">'+
+   [20,25,30].map(y=>{
+     const loan=price-own, r=.042/12, n=y*12;
+     const pay = loan*r/(1-Math.pow(1+r,-n));
+     const total = pay*n;
+     return '<button class="opt" onclick="buyHome('+price+','+own+','+y+',\''+k+'\')"><b>Hypotéka na '+y+' rokov — splátka '+eur(pay)+'</b><small>zaplatíš spolu '+eur(total)+', z toho úroky '+eur(total-loan)+'</small></button>';
+   }).join('')+'</div>'+
+   '<div class="lesson"><b>Pozor</b>Kúpa bytu, ktorá ti vynuluje rezervu, je najrizikovejší moment života. Po podpise si nechaj aspoň 6 mesačných splátok bokom.</div>');
+}
+function buyHome(price, own, years, kind){
+  const H = HOMES[kind];
+  const need = own + price*.03;
+  if(S.cash+S.save < need){ alert('Nemáš dosť vlastných zdrojov. Potrebuješ '+eur(need)+'.'); return; }
+  const r=.042/12, n=years*12, pay=(price-own)*r/(1-Math.pow(1+r,-n));
+  if(pay + monthlyDebt() > monthlyIncome()*.45){ alert('Banka to neschváli — splátky by prekročili 45 % tvojho príjmu.'); return; }
+  spend(need,'kúpa nehnuteľnosti');
+  S.home = price; S.mortgage = price-own; S.mYears = years; S.mRate = .042;
+  S.homeType = H.maint; recalcMortgage(); S.renting = false; S.withParents = false;
+  S.sat += (kind==='dom'||kind==='stavba') ? 9 : 6;
+  if(kind==='stavba'){
+    S.temps.push({kind:'cost', value:Math.round(5000*S.infl), years:3, n:'dokončovanie stavby'});
+    S.sat -= 5; S.home = Math.round(price*1.14);
+    if(rand()<.4){
+      const over = Math.round(price*.13);
+      S.loans.push({n:'Doúverovanie stavby', bal:over, rate:.079, pay:over*.0135});
+      pushLog('Stavba sa predražila o '+eur(over)+' — musel si si dobrať úver.');
+    }
+    pushLog('Začal si stavať dom. Tri roky výdavkov navyše a veľa víkendov na stavbe.');
+  }
+  pushLog('Kúpil si '+H.n.toLowerCase()+' za '+eur(price)+'. Hypotéka '+eur(S.mortgage)+', splátka '+eur(S.mPay)+'.');
+  closeModal();
+}
+function modalSellHome(){
+  modal('<h2 class="display" style="font-size:24px">Predaj '+(S.homeType==='dom'?'domu':'bytu')+'</h2>'+
+   '<p>Byt má hodnotu '+eur(S.home)+', na hypotéke zostáva '+eur(S.mortgage)+'. Po predaji ti zostane <b>'+eur(S.home*.97-S.mortgage)+'</b> a vrátiš sa do nájmu.</p>'+
+   '<button class="opt" onclick="sellHome()"><b>Predať a ísť do nájmu</b><small>peniaze pôjdu do rezervy</small></button>');
+}
+function sellHome(){
+  const net = S.home*.97 - S.mortgage;
+  S.save += Math.max(0,net); S.home=0; S.mortgage=0; S.mPay=0; S.homeType=null; S.renting=true; S.rent = RENT_BASE*S.infl;
+  pushLog('Predal si nehnuteľnosť, do rezervy pribudlo '+eur(net)+'.');
+  closeModal();
+}
+function carPrices(){
+  const i = S.infl;
+  return [
+    {k:0, n:'Staršie ojazdené', price:Math.round(4500*i), sat:2, d:'bez splátky, vyššie riziko porúch a drahšia údržba'},
+    {k:1, n:'Trojročné ojazdené', price:Math.round(13500*i), sat:4, d:'väčšina záruky ešte beží, najlepší pomer cena/úžitok'},
+    {k:2, n:'Nové na úver', price:Math.round(25000*i), sat:6, d:'stratí pätinu hodnoty hneď v prvom roku'}
+  ];
+}
+function modalCar(){
+  const tradeIn = S.car ? Math.round(S.car.v*.85) : 0;
+  const opts = carPrices();
+  modal('<h2 class="display" style="font-size:24px">Auto</h2>'+
+   (S.car ? '<p>Súčasné auto má trhovú hodnotu <b>'+eur(S.car.v)+'</b>. Pri predaji alebo protiúčte zaň dostaneš približne <b>'+eur(tradeIn)+'</b>.</p>'+
+            '<button class="opt" onclick="sellCar()"><b>Predať auto a jazdiť MHD</b><small>+'+eur(tradeIn)+' do rezervy, ušetríš aj '+eur(CAR_RUN*S.infl)+' mesačne na prevádzke, −4 spokojnosť</small></button>'
+          : '<p class="hint">Auto zvyšuje spokojnosť a mobilitu, ale stojí zhruba '+eur(CAR_RUN*S.infl)+' mesačne na prevádzke — plus samotná strata hodnoty.</p>')+
+   '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">'+(S.car?'VYMENIŤ ZA':'KÚPIŤ')+'</h3>'+
+   opts.map(o=>{
+     const net = Math.max(0, o.price - tradeIn);
+     if(o.k===2){
+       const loan = net, r=.075/12, n=72, pay = loan>0? loan*r/(1-Math.pow(1+r,-n)) : 0;
+       return '<button class="opt" onclick="buyCar(2)"><b>'+o.n+' za '+eur(o.price)+'</b><small>'+o.d+'<br>doplatok '+eur(net)+' na úver — splátka '+eur(pay)+' mesačne 6 rokov, spolu zaplatíš '+eur(pay*72)+'</small></button>';
+     }
+     return '<button class="opt" onclick="buyCar('+o.k+')"><b>'+o.n+' za '+eur(o.price)+'</b><small>'+o.d+'<br>doplatíš v hotovosti '+eur(net)+'</small></button>';
+   }).join('')+
+   '<div class="lesson"><b>Poučenie</b>Auto je jediný veľký nákup, ktorý garantovane stráca hodnotu — zhruba 15 % ročne. Rozdiel medzi novým a trojročným autom investovaný na 25 rokov vyjde na viac než 60 000 €.</div>');
+}
+function sellCar(){
+  const got = Math.round(S.car.v*.85);
+  S.save += got; S.car = null; S.sat -= 4;
+  pushLog('Predal si auto za '+eur(got)+'. Prevádzkové náklady odpadli.');
+  closeModal();
+}
+function buyCar(kind){
+  const o = carPrices().find(x=>x.k===kind);
+  const tradeIn = S.car ? Math.round(S.car.v*.85) : 0;
+  const net = Math.max(0, o.price - tradeIn);
+  if(kind===2){
+    const r=.075/12, n=72, pay = net>0? net*r/(1-Math.pow(1+r,-n)) : 0;
+    if(pay > monthlyIncome()*.35){ alert('Banka takúto splátku pri tvojom príjme neschváli.'); return; }
+    if(net>0) S.loans.push({n:'Úver na auto', bal:net, rate:.075, pay:pay});
+  } else {
+    if(S.cash+S.save < net){ alert('Nemáš dosť hotovosti. Chýba ti '+eur(net-(S.cash+S.save))+'.'); return; }
+    if(net>0) spend(net,'auto');
+  }
+  if(S.car) pushLog('Vymenil si auto — staré na protiúčet za '+eur(tradeIn)+'.');
+  S.car = {v:o.price}; S.sat += o.sat;
+  pushLog('Kúpil si auto: '+o.n.toLowerCase()+' za '+eur(o.price)+'.');
+  closeModal();
+}
+/* ---------- rodina ---------- */
+function modalFamily(){
+  const kidCost = Math.round(260*S.infl);
+  let h = '<h2 class="display" style="font-size:24px">Rodina</h2>';
+  h += '<p>'+(S.partner? (S.married?'Ste manželia.':'Žijete spolu, bez obradu.') : 'Zatiaľ žiješ sám.')+' '+
+       (S.kids? 'Máte '+S.kids+' '+(S.kids===1?'dieťa':(S.kids<5?'deti':'detí'))+', stoja vás '+eur(S.kids*kidCost)+' mesačne.' : 'Deti zatiaľ nemáte.')+'</p>';
+  if(!S.partner){
+    h += '<button class="opt" onclick="moveInTogether()"><b>Presťahovať sa k partnerovi</b><small>dva príjmy do rozpočtu, spoločné náklady rastú len o 62 % · +6 spokojnosť</small></button>'+
+         '<div class="lesson"><b>Poučenie</b>Spoločná domácnosť je finančne najsilnejší krok v živote — dva príjmy proti jednému nájmu. Zároveň je to najväčšie riziko, ak si peniaze neriešite spolu.</div>';
+  } else {
+    if(!S.married) h += '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">SVADBA</h3>'+
+      [['Veľká svadba, 120 hostí', 9000, 8],['Stredná, 60 hostí', 4500, 6],['Malá, len najbližší', 1800, 5]]
+      .map(([n,c,sat])=>'<button class="opt" onclick="marry('+c+','+sat+')"><b>'+n+' — '+eur(c*S.infl)+'</b><small>+'+sat+' spokojnosť</small></button>').join('');
+    if(S.kids<4) h += '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">DIEŤA</h3>'+
+      '<button class="opt" onclick="haveKid()"><b>Naplánovať '+(S.kids?'ďalšie':'prvé')+' dieťa</b><small>jednorazovo '+eur(1800*S.infl)+' na výbavu · '+eur(kidCost)+' mesačne na 20 rokov · rodičovská znižuje príjem domácnosti o 12 % na dva roky · +9 spokojnosť</small></button>';
+    h += '<div class="lesson"><b>Poučenie</b>Jedno dieťa vyjde do dospelosti zhruba na 60 000 € v dnešných cenách. Nie je to argument proti deťom — je to argument za to, mať rezervu a poistený príjem skôr, než prídu.</div>';
+  }
+  modal(h);
+}
+function moveInTogether(){
+  S.partner = true; leaveParents(S); S.sat += 6;
+  pushLog('★ Presťahovali ste sa spolu. Do rozpočtu pribudol druhý príjem.');
+  closeModal();
+}
+function marry(cost, sat){
+  const c = Math.round(cost*S.infl);
+  if(S.cash+S.save < c*.5){ alert('Na takúto svadbu nemáš dosť peňazí.'); return; }
+  spend(c,'svadba'); S.married = true; S.sat += sat;
+  pushLog('Svadba za '+eur(c)+'.');
+  closeModal();
+}
+function haveKid(){
+  const c = Math.round(1800*S.infl);
+  spend(c,'výbava pre dieťa');
+  S.kids++; S.sat += 9;
+  S.temps.push({kind:'income', value:.88, years:2, n:'rodičovská'});
+  pushLog('Pribudlo dieťa. Rodina má '+S.kids+' '+(S.kids===1?'dieťa':(S.kids<5?'deti':'detí'))+'.');
+  closeModal();
+}
+
+/* ---------- investičný byt ---------- */
+function modalRental(size){
+  const sz = size||1;
+  const cfg = {1:{n:'1-izbový',base:108000,yield:.048},2:{n:'2-izbový',base:138000,yield:.044},3:{n:'3-izbový',base:172000,yield:.041}}[sz];
+  const price = Math.round(cfg.base*S.infl);
+  const own = Math.round(price*.3);
+  const fees = Math.round(price*.05);
+  const rentM = Math.round(price*cfg.yield/12);
+  const rate = .048 + S.rentals.length*.002;
+  const loan = price-own, r=rate/12, n=25*12;
+  const pay = loan*r/(1-Math.pow(1+r,-n));
+  const net = rentM*.74;
+  let h = '<h2 class="display" style="font-size:24px">Investičné byty</h2>';
+
+  if(S.rentals.length){
+    h += '<div class="rows" style="margin-bottom:14px">'+
+      S.rentals.map((rr,i)=>'<div><span>'+rr.n+(rr.vacant?' (prázdny)':'')+'</span><span>'+eur(rr.v)+' · hyp. '+eur(rr.mortgage)+' · čistý prínos '+eur((rr.vacant?0:rr.rentM*.74)-rr.pay)+'</span></div>').join('')+
+      '<div><span><b>Spolu</b></span><span><b>'+eur(rentalsValue()-rentalsDebt())+' vlastného podielu</b></span></div></div>'+
+      '<div class="chips" style="margin-bottom:14px">'+
+      S.rentals.map((rr,i)=>'<button class="chip" onclick="modalOneRental('+i+')">Spravovať '+rr.n+'</button>').join('')+'</div>';
+  }
+
+  if(S.rentals.length>=5){
+    h += '<p class="hint">Máš päť bytov — pri ďalšom by banka žiadala podnikateľský úver a účtovníctvo. To už je iná disciplína než osobné financie.</p>';
+    modal(h); return;
+  }
+
+  h += '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">KÚPIŤ '+(S.rentals.length? 'ĎALŠÍ BYT':'PRVÝ BYT')+'</h3>'+
+   '<div class="chips" style="margin-bottom:12px">'+[1,2,3].map(k=>'<button class="chip'+(sz===k?' on':'')+'" onclick="modalRental('+k+')">'+{1:'1-izbový',2:'2-izbový',3:'3-izbový'}[k]+'</button>').join('')+'</div>'+
+   '<p>Banka pri investičnej nehnuteľnosti žiada <b>30 % vlastných zdrojov</b> a dáva vyššiu sadzbu — '+(rate*100).toFixed(1)+' %'+(S.rentals.length?' (rastie s počtom tvojich úverov)':'')+'.</p>'+
+   '<div class="rows" style="margin:12px 0">'+
+   [['Cena bytu', eur(price)],
+    ['Hrubý nájom', eur(rentM)+' / mes.'],
+    ['Po dani, správe a údržbe', eur(net)+' / mes.'],
+    ['Splátka hypotéky (25 rokov)', '−'+eur(pay)+' / mes.'],
+    ['Čistý prínos do rozpočtu', eur(net-pay)+' / mes.'],
+    ['Potrebná hotovosť teraz', eur(own+fees)],
+    ['Máš k dispozícii', eur(S.cash+S.save)]
+   ].map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+   '<button class="opt" onclick="buyRental('+price+','+own+','+fees+','+rentM+','+rate+')"><b>Kúpiť a prenajímať</b><small>hypotéku spláca nájomník, ty splácaš rozdiel a berieš rast ceny bytu</small></button>'+
+   '<div class="lesson"><b>Poučenie</b>'+(S.rentals.length? 'Každý ďalší byt zvyšuje výnos aj riziko naraz — pri troch bytoch a dvoch prázdnych mesiacoch platíš tri splátky z vlastného vrecka. Portfólio nehnuteľností potrebuje väčšiu rezervu než jeden byt, nie menšiu.' : 'Prvé roky býva čistý prínos okolo nuly — zarábaš na splácaní istiny a raste ceny. Rátaj s tým, že zhruba jeden rok zo siedmich je byt prázdny a splátka beží ďalej.')+'</div>';
+  modal(h);
+}
+function buyRental(price, own, fees, rentM, rate){
+  const need = own+fees;
+  if(S.cash+S.save < need){ alert('Nemáš dosť vlastných zdrojov. Potrebuješ '+eur(need)+'.'); return; }
+  const loan = price-own, r=rate/12, n=25*12;
+  const pay = loan*r/(1-Math.pow(1+r,-n));
+  if(monthlyFree() + rentM*.74 - pay < -250){ alert('Banka to pri tvojom príjme a súčasných úveroch neschváli.'); return; }
+  spend(need,'kúpa investičného bytu');
+  const names = ['A','B','C','D','E'];
+  S.rentals.push({n:names[S.rentals.length], v:price, mortgage:loan, rate:rate, pay:pay, years:25, rentM:rentM, vacant:false});
+  pushLog('Kúpil si investičný byt '+names[S.rentals.length-1]+' za '+eur(price)+'. Nájom '+eur(rentM)+', splátka '+eur(pay)+'.');
+  closeModal();
+}
+function modalOneRental(i){
+  const r = S.rentals[i];
+  const netSale = r.v*.96 - r.mortgage;
+  modal('<h2 class="display" style="font-size:24px">Byt '+r.n+'</h2>'+
+   '<div class="rows" style="margin-bottom:12px">'+
+   [['Hodnota', eur(r.v)],
+    ['Zostatok hypotéky', '−'+eur(r.mortgage)],
+    ['Vlastný podiel', eur(r.v-r.mortgage)],
+    ['Nájom po nákladoch', eur(r.vacant?0:r.rentM*.74)+' / mes.'],
+    ['Splátka', '−'+eur(r.pay)+' / mes.']
+   ].map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+   '<button class="opt" onclick="raiseRent('+i+')"><b>Zvýšiť nájom o 10 %</b><small>reálne, ale 35 % šanca, že nájomník odíde</small></button>'+
+   (r.mortgage>0 ? '<button class="opt" onclick="repayRental('+i+')"><b>Mimoriadne splatiť časť hypotéky</b><small>zníži splátku a zvýši mesačný prínos</small></button>' : '')+
+   '<button class="opt" onclick="sellRental('+i+')"><b>Predať byt</b><small>po odpočítaní hypotéky a 4 % nákladov ti zostane '+eur(netSale)+'</small></button>');
+}
+function raiseRent(i){
+  const r = S.rentals[i];
+  r.rentM *= 1.10;
+  if(rand()<.35){ r.vacant = true; pushLog('Zvýšil si nájom v byte '+r.n+' — nájomník sa odsťahoval.'); }
+  else pushLog('Nájom v byte '+r.n+' je teraz '+eur(r.rentM)+'. Nájomník zostal.');
+  closeModal();
+}
+function repayRental(i){
+  const r = S.rentals[i];
+  const amt = Math.min(r.mortgage, S.cash+S.save);
+  if(amt<500){ alert('Nemáš voľné peniaze.'); return; }
+  spend(amt,'mimoriadna splátka bytu '+r.n);
+  r.mortgage -= amt;
+  const rr=r.rate/12, n=Math.max(1,r.years*12);
+  r.pay = r.mortgage>0 ? r.mortgage*rr/(1-Math.pow(1+rr,-n)) : 0;
+  pushLog('Mimoriadne si splatil '+eur(amt)+' z hypotéky na byt '+r.n+'.');
+  closeModal();
+}
+function sellRental(i){
+  const r = S.rentals[i];
+  const net = r.v*.96 - r.mortgage;
+  S.save += Math.max(0,net);
+  pushLog('Predal si byt '+r.n+', po vyplatení hypotéky ti zostalo '+eur(net)+'.');
+  S.rentals.splice(i,1);
+  closeModal();
+}
+
+/* ---------- práca ---------- */
+const BIZ_NAMES = {
+  elektro:'Elektroinštalačná firma', obchod:'Obchodná spoločnosť', it:'Softvérové štúdio',
+  marketing:'Marketingová agentúra', ucto:'Účtovnícka kancelária', gastro:'Vlastná prevádzka',
+  inzinier:'Konštrukčná kancelária', vodic:'Dopravná firma', sklad:'Logistická firma',
+  admin:'Servisná kancelária', sestra:'Agentúra domácej starostlivosti', lekar:'Súkromná ambulancia',
+  ucitel:'Vzdelávacia agentúra', policajt:'Bezpečnostná služba'
+};
+function modalBiz(){
+  const b = S.biz;
+  const sale = Math.round(b.value*.85);
+  modal('<h2 class="display" style="font-size:24px">'+b.n+'</h2>'+
+   '<div class="rows" style="margin-bottom:12px">'+
+   [['Hodnota firmy', eur(b.value)],
+    ['Vložený kapitál', eur(b.capital)],
+    ['Zamestnanci', b.staff],
+    ['Tvoj odvod (príjem)', eur(S.incomeM*S.incVar)+' / mes.'],
+    ['Rok podnikania', b.years]
+   ].map(([a,c])=>'<div><span>'+a+'</span><span>'+c+'</span></div>').join('')+'</div>'+
+   (b.staff<5 ? '<button class="opt" onclick="hireStaff()"><b>Prijať zamestnanca</b><small>'+eur(4000*S.infl)+' na nábor a rozbeh · rýchlejší rast firmy (+2 p. b. ročne), ale aj väčšie výkyvy</small></button>' : '')+
+   '<button class="opt" onclick="investBiz()"><b>Investovať do firmy 10 000 €</b><small>vloží peniaze z rezervy do hodnoty firmy · žiadna garancia návratnosti</small></button>'+
+   '<button class="opt" onclick="sellBiz()"><b>Predať firmu za '+eur(sale)+'</b><small>po dani a nákladoch na prevod · vrátiš sa do zamestnania</small></button>'+
+   '<div class="lesson"><b>Poučenie</b>Hodnota firmy je majetok, ktorý sa nedá minúť ani rýchlo predať. Podnikatelia, ktorí majú celý majetok vo vlastnej firme, sú na papieri bohatí a v hotovosti chudobní — preto sa aj pri firme investuje mimo nej.</div>');
+}
+function foundBiz(){
+  const capital = Math.round(18000*S.infl);
+  if(S.cash+S.save < capital){ alert('Na rozbeh potrebuješ '+eur(capital)+' vlastného kapitálu.'); return; }
+  if(reserveMonths() < 4){ if(!confirm('Máš rezervu pod 4 mesiace. Podnikanie bez rezervy je najčastejšia príčina krachu. Naozaj do toho ísť?')) return; }
+  spend(capital,'vklad do firmy');
+  S.biz = {n:BIZ_NAMES[S.role]||'Vlastná firma', capital:capital, extra:0, staff:0, years:0, mult:2.2, bad:0, value:0};
+  S.freelancer = true;
+  S.incomeM = S.incomeM*1.25;
+  S.biz.value = bizWorth();
+  S.sat += 4;
+  pushLog('Založil si firmu: '+S.biz.n+'. Vklad '+eur(capital)+'.');
+  closeModal();
+}
+function hireStaff(){
+  const c = Math.round(4000*S.infl);
+  if(S.cash+S.save < c){ alert('Nemáš na nábor a rozbeh nového človeka.'); return; }
+  spend(c,'nábor zamestnanca'); S.biz.staff++; S.biz.mult = Math.min(3.2, S.biz.mult+.12); S.biz.value = bizWorth();
+  pushLog('Firma má '+S.biz.staff+' '+(S.biz.staff===1?'zamestnanca':'zamestnancov')+'.');
+  closeModal();
+}
+function investBiz(){
+  const c = Math.round(10000*S.infl);
+  if(S.cash+S.save < c){ alert('Nemáš voľných '+eur(c)+'.'); return; }
+  spend(c,'investícia do firmy');
+  S.biz.extra += c*.8; S.biz.capital += c; S.biz.mult = Math.min(3, S.biz.mult+.08); S.biz.value = bizWorth();
+  pushLog('Vložil si do firmy ďalších '+eur(c)+'.');
+  closeModal();
+}
+function sellBiz(){
+  const got = Math.round(S.biz.value*.85);
+  S.save += got;
+  pushLog('Predal si firmu za '+eur(got)+' a vrátil sa do zamestnania.');
+  S.biz = null; S.freelancer = false;
+  S.incomeM = ROLES[S.role].net*S.infl*1.15; S.level = Math.max(1,S.level);
+  closeModal();
+}
+
+function modalJob(){
+  const cur = ROLES[S.role];
+  if(S.biz){ modalBiz(); return; }
+  const avail = Object.entries(ROLES).filter(([k,r]) => r.edu <= S.edu && k !== S.role);
+  const cooldown = S.age - S.lastJobChange < 2;
+  modal('<h2 class="display" style="font-size:24px">Práca a kvalifikácia</h2>'+
+   '<p>Teraz: <b>'+cur.n+'</b> · úroveň '+LEVELS[S.level]+' · čistý príjem '+eur(S.incomeM*S.incVar)+' mesačne.</p>'+
+   '<p class="hint">Strop tejto pozície je '+eur(incomeCeiling())+'. Vyššie sa v nej nedostaneš — na to treba zmeniť odbor alebo kvalifikáciu.</p>'+
+   (S.edu<1 ? '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">KVALIFIKÁCIA</h3>'+
+     (S.studying>0 ? '<p class="hint">Študuješ popri práci, zostávajú '+S.studying+' roky. Príjem je počas štúdia o 10 % nižší.</p>'
+      : '<button class="opt" onclick="startStudy()"><b>Vysoká škola popri práci — 4 roky</b><small>1 400 € ročne, príjem počas štúdia o 10 % nižší; potom sa ti otvoria pozície s vyšším stropom</small></button>') : '')+
+   ((S.level>=2 || S.freelancer) && S.age<58 ?
+     '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">VLASTNÁ FIRMA</h3>'+
+     '<button class="opt" onclick="foundBiz()"><b>Založiť firmu v odbore — vklad '+eur(18000*S.infl)+'</b><small>'+(BIZ_NAMES[S.role]||'Vlastná firma')+' · príjem sa odvíja od hodnoty firmy, priemerne rastie 10 % ročne, ale kolíše o ±24 %<br>Firma je majetok, ktorý vieš raz predať. Zároveň má každý rok reálnu šancu skrachovať.</small></button>'
+    : (S.age<58 ? '<p class="hint" style="margin-top:14px">Vlastnú firmu vieš založiť až od úrovne senior — bez skúseností a kontaktov v odbore je to hazard.</p>' : ''))+
+   '<h3 style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:14px 0 8px">ZMENIŤ POZÍCIU</h3>'+
+   (cooldown ? '<p class="hint">Prácu si menil pred menej než dvoma rokmi. Príliš častá zmena odboru ťa vracia na začiatok platovej krivky — počkaj aspoň dva roky.</p>' :
+     avail.map(([k,r])=>{
+       const start = Math.round(r.net*(S.freelancer?1.35:1)*S.infl*.95);
+       return '<button class="opt" onclick="changeJob(\''+k+'\')"><b>'+r.n+' — nástup '+eur(start)+'</b><small>'+r.d+'<br>strop '+eur(r.net*r.cap*(S.freelancer?1.35:1)*S.infl)+' · riziko prepúšťania '+(r.lay*100).toFixed(1)+' % ročne'+(r.sd>.08?' · silne kolísavý príjem':'')+'</small></button>';
+     }).join(''))+
+   (S.edu<2 && Object.values(ROLES).some(r=>r.edu>S.edu) ? '<p class="hint" style="margin-top:10px">Pozície s vyšším vzdelaním sú zatiaľ zamknuté.</p>':'')+
+   '<div class="lesson"><b>Poučenie</b>Zmena odboru ťa krátkodobo stojí — nastupuješ takmer od začiatku. Dlhodobo je ale strop pozície dôležitejší než dnešný plat: rozdiel 400 € mesačne po 30 rokoch je pri investovaní viac než 300 000 €.</div>');
+}
+function changeJob(k){
+  const r = ROLES[k];
+  S.role = k; S.level = 0; S.lastJobChange = S.age;
+  S.incomeM = Math.round(r.net*(S.freelancer?1.35:1)*S.infl*.95);
+  S.incVar = 1; S.sat -= 2;
+  pushLog('Zmenil si prácu na: '+r.n+'. Nástupný čistý príjem '+eur(S.incomeM)+'.');
+  closeModal();
+}
+function startStudy(){
+  if(S.cash+S.save < 1400){ alert('Na prvý rok školného potrebuješ 1 400 €.'); return; }
+  S.studying = 4; S.sat -= 3;
+  S.temps.push({kind:'cost', value:1400*S.infl, years:4, n:'školné'});
+  spend(1400*S.infl,'školné');
+  pushLog('Zapísal si sa na vysokú školu popri práci. Štyri roky školného a menej voľného času.');
+  closeModal();
+}
+
+/* ---------- finančný poradca ---------- */
+function advisorFindings(){
+  const f = [];
+  const rm = reserveMonths();
+  const inc = monthlyIncome(), costs = monthlyCosts()+monthlyDebt();
+  const badLoans = S.loans.filter(l=>l.rate>=.09);
+  const yearsTo65 = 65 - S.age;
+
+  // 1. rezerva — základ pyramídy
+  if(rm < 3) f.push({sev:2, area:'Rezerva', txt:'Máš rezervu len na '+rm.toFixed(1).replace('.',',')+' mesiaca. Prvý cieľ pred akýmkoľvek investovaním: 3–6 mesačných výdavkov ('+eur(costs*3)+' až '+eur(costs*6)+') na sporiacom účte.',
+    act:{l:'Presunúť tento rok všetko voľné do rezervy', f:()=>{S.alloc.save=80; S.alloc.inv=0; if(S.ddsOn)S.alloc.dds=0;}}});
+  else if(rm > 12) f.push({sev:1, area:'Rezerva', txt:'Držíš '+rm.toFixed(0)+' mesiacov výdavkov v hotovosti — to je zbytočne veľa. Všetko nad 6 mesiacov ti požiera inflácia; rozdiel patrí do investícií.',
+    act:{l:'Presunúť prebytok rezervy do portfólia', f:()=>{const keep=costs*6; const move=S.save-keep; if(move>0){S.save-=move; S.inv+=move; S.stats.invested+=move; pushLog('Na radu poradcu si presunul '+eur(move)+' z rezervy do investícií.');}}}});
+
+  // 2. drahé dlhy
+  if(badLoans.length) f.push({sev:2, area:'Dlhy', txt:'Máš úver so sadzbou nad 9 % ('+badLoans.map(l=>l.n).join(', ')+'). Jeho splatenie je istý výnos '+(badLoans[0].rate*100).toFixed(0)+' % — viac, než dlhodobo dávajú trhy. Splať ho pred akýmkoľvek investovaním.',
+    act:{l:'Mimoriadne splatiť z rezervy, čo sa dá', f:()=>{const l=badLoans[0]; const amt=Math.min(l.bal, Math.max(0,S.cash+S.save-costs*3)); if(amt>50){spend(amt,'mimoriadna splátka na radu poradcu'); l.bal-=amt; S.loans=S.loans.filter(x=>x.bal>1); pushLog('Na radu poradcu si splatil '+eur(amt)+' drahého úveru.');}}}});
+
+  // 3. poistenie príjmu
+  if(!S.ins.life && (S.kids>0 || S.mortgage>0 || S.freelancer)) f.push({sev:2, area:'Poistenie', txt:(S.kids?'Živíš deti':'')+(S.mortgage>0?(S.kids?' a máš':'Máš')+' hypotéku':'')+(S.freelancer&&!S.kids&&!S.mortgage?'Ako živnostník nemáš nárok na poriadnu nemocenskú':'')+' — a nemáš poistený príjem. Trojmesačná PN by rodinu položila. Životné a úrazové poistenie stojí '+INS.life.cost+' € mesačne.',
+    act:{l:'Uzavrieť životné a úrazové poistenie', f:()=>{S.ins.life=true; pushLog('Na radu poradcu si uzavrel životné a úrazové poistenie.');}}});
+  if(!S.ins.home && (S.home>0 || !S.withParents)) f.push({sev:1, area:'Poistenie', txt:'Nemáš poistenú domácnosť. Jedno vytopenie stojí viac než 20 rokov poistného ('+INS.home.cost+' €/mes.).',
+    act:{l:'Uzavrieť poistenie domácnosti', f:()=>{S.ins.home=true; pushLog('Na radu poradcu si poistil domácnosť.');}}});
+
+  // 4. hypotéka
+  if(S.mortgage>1000 && S.mRate > .052) f.push({sev:1, area:'Hypotéka', txt:'Tvoja sadzba '+(S.mRate*100).toFixed(2)+' % je nad trhom. Refinancovanie na ~4,2 % ušetrí zhruba '+eur(S.mortgage*(S.mRate-.042))+' ročne na úrokoch.',
+    act:{l:'Refinancovať hypotéku', f:()=>{S.mRate=.042+rnd(0,.004); recalcMortgage(); pushLog('Na radu poradcu si refinancoval hypotéku na '+(S.mRate*100).toFixed(2)+' %, splátka '+eur(S.mPay)+'.');}}});
+  if(S.renting && !S.withParents && S.age<42 && S.cash+S.save > 30000 && rm>6) f.push({sev:0, area:'Hypotéka', txt:'Platíš nájom '+eur(S.rent)+' a máš '+eur(S.cash+S.save)+' v hotovosti. Splátka hypotéky by bola porovnateľná s nájmom — ale stavala by tvoj majetok, nie majiteľov. Prepočítaj si kúpu v sekcii Kúpiť vlastné bývanie.'});
+
+  // 5. investovanie
+  if(S.inv===0 && rm>=3 && !badLoans.length && S.age<55) f.push({sev:2, area:'Investície', txt:'Rezervu máš, drahé dlhy nie — a neinvestuješ. Pri '+yearsTo65+' rokoch do dôchodku ťa každý rok odkladu stojí desiatky tisíc na zloženom úročení.',
+    act:{l:'Nastaviť 40 % prebytku do investícií', f:()=>{S.alloc.inv=40; }}});
+  if(S.risk==='dynamicky' && yearsTo65<8) f.push({sev:2, area:'Investície', txt:'Máš dynamické portfólio a do dôchodku '+yearsTo65+' rokov. Prepad o 30 % tesne pred výberom by ťa mohol stáť roky práce — čas presunúť sa do vyváženej alebo konzervatívnej stratégie.',
+    act:{l:'Prejsť na vyvážené portfólio', f:()=>{S.risk='vyvazeny'; pushLog('Na radu poradcu si znížil riziko portfólia pred dôchodkom.');}}});
+  if(S.risk==='konzervativny' && yearsTo65>20 && S.age<45) f.push({sev:1, area:'Investície', txt:'Konzervatívne portfólio pri '+yearsTo65+' rokoch horizontu necháva výnos na stole. Na takto dlhom horizonte sú výkyvy akcií štatisticky prekonané rastom.',
+    act:{l:'Prejsť na dynamické portfólio', f:()=>{S.risk='dynamicky'; pushLog('Na radu poradcu si zvýšil podiel akcií — horizont to unesie.');}}});
+  if(!S.ddsOn && S.age>=25 && !S.freelancer) f.push({sev:1, area:'III. pilier', txt:'Nevyužívaš III. pilier. Daňová úľava z príspevku do 180 € mesačne je okamžitý výnos 19 % — nič iné ti ho negarantuje.',
+    act:{l:'Vstúpiť do III. piliera (10 % prebytku)', f:()=>{S.ddsOn=true; S.alloc.dds=10; pushLog('Na radu poradcu si vstúpil do III. piliera.');}}});
+
+  // 6. štruktúra majetku
+  const reTotal = S.home + rentalsValue();
+  const nw = Math.max(1, netWorth());
+  if(reTotal/nw > .85 && S.rentals.length>0) f.push({sev:1, area:'Diverzifikácia', txt:'Vyše 85 % tvojho majetku je v nehnuteľnostiach v jednej krajine. Jeden realitný prepad zasiahne všetko naraz — časť budúcich prebytkov smeruj do globálneho portfólia.'});
+  if(S.biz && bizValue()/nw > .7) f.push({sev:1, area:'Diverzifikácia', txt:'Väčšina majetku je vo vlastnej firme — v aktíve, ktoré sa nedá rýchlo predať a ktorého hodnota stojí a padá s tebou. Investuj sústavne aj mimo firmy.'});
+
+  return f.sort((a,b)=>b.sev-a.sev);
+}
+function modalAdvisor(){
+  const fee = Math.round(120*S.infl);
+  const f = advisorFindings();
+  const sevTag = v => v===2?'<span class="neg">●</span>':(v===1?'<span class="acc">●</span>':'<span class="pos">●</span>');
+  modal('<h2 class="display" style="font-size:24px">Finančný poradca</h2>'+
+   '<p class="hint" style="margin-bottom:12px">Nezávislý poradca platený v hodinovej sadzbe ('+eur(fee)+' za konzultáciu), nie z provízií — nemá dôvod tlačiť ti produkty. Prejde rezervu, dlhy, poistenie, hypotéku aj investície v tomto poradí, lebo v tomto poradí sa stavia finančné zdravie.</p>'+
+   (S.advisorYear===S.year
+     ? (f.length
+        ? f.map((x,i)=>'<div style="border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px"><b style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">'+sevTag(x.sev)+' '+x.area+'</b><p style="margin:6px 0 8px;font-size:13.5px">'+x.txt+'</p>'+(x.act?'<button class="chip" onclick="advisorAct('+i+')">'+x.act.l+'</button>':'')+'</div>').join('')
+        : '<div class="lesson"><b>Verdikt</b>Tvoje financie sú v poriadku: rezerva stojí, drahé dlhy žiadne, riziká kryté, investície bežia. Poradca nemá čo vytknúť — pokračuj a príď o pár rokov.</div>')
+     : '<button class="opt" onclick="payAdvisor()"><b>Objednať konzultáciu — '+eur(fee)+'</b><small>kompletný audit financií s konkrétnymi krokmi, platí do konca roka</small></button>'+
+       '<div class="lesson"><b>Ako spoznať dobrého poradcu</b>Plateného klientom, nie províziou z produktov. Registrovaného v NBS. Takého, čo začne rezervou a dlhmi, nie investičným produktom, ktorý ti "musí" predať.</div>'));
+}
+function payAdvisor(){
+  const fee = Math.round(120*S.infl);
+  if(S.cash+S.save < fee){ alert('Nemáš na konzultáciu.'); return; }
+  spend(fee,'finančný poradca');
+  S.advisorYear = S.year;
+  pushLog('Zaplatil si finančného poradcu ('+eur(fee)+').');
+  modalAdvisor();
+}
+function advisorAct(i){
+  const f = advisorFindings();
+  if(f[i] && f[i].act){ f[i].act.f(); }
+  render(); modalAdvisor();
+}
+
+function modalLifestyle(){
+  modal('<h2 class="display" style="font-size:24px">Životný štýl</h2><p class="hint">Určuje bežné mesačné výdavky. Vyšší štýl znamená vyššiu spokojnosť, ale menší priestor na sporenie.</p>'+
+   Object.entries(LIFESTYLE).map(([k,v])=>
+    '<button class="opt" onclick="setLifestyle(\''+k+'\')"><b>'+v.n+(k===S.lifestyle?' ✓':'')+'</b><small>'+eur(v.cost*S.infl*(S.partner?1.62:1))+' mesačne bez bývania a áut</small></button>').join(''));
+}
+function setLifestyle(k){ S.lifestyle=k; pushLog('Zmenil si životný štýl na: '+LIFESTYLE[k].n+'.'); closeModal(); }
+function modalRisk(){
+  modal('<h2 class="display" style="font-size:24px">Investičné portfólio</h2><p class="hint">Vyšší očakávaný výnos znamená hlbšie prepady po ceste. Rozhoduj podľa toho, koľko rokov máš do dôchodku.</p>'+
+   Object.entries(RISK).map(([k,v])=>
+    '<button class="opt" onclick="setRisk(\''+k+'\')"><b>'+v.n+(k===S.risk?' ✓':'')+'</b><small>'+v.d+' · očakávaný výnos '+(v.mean*100).toFixed(1)+' % ročne, bežné výkyvy ±'+(v.sd*100).toFixed(0)+' %</small></button>').join('')+
+   '<div class="lesson"><b>Poučenie</b>Pravidlo palca: peniaze, ktoré potrebuješ do 5 rokov, nepatria do akcií. Peniaze na dôchodok o 30 rokov nepatria na sporiaci účet.</div>');
+}
+function setRisk(k){ S.risk=k; pushLog('Zmenil si investičnú stratégiu na: '+RISK[k].n+'.'); closeModal(); }
+function modalIns(){
+  modal('<h2 class="display" style="font-size:24px">Poistenia</h2><p class="hint">Poistenie neplatíš preto, že sa niečo stane. Platíš ho preto, aby ťa jedna udalosť finančne nezmazala.</p>'+
+   Object.entries(INS).map(([k,v])=>
+    '<button class="opt" onclick="toggleIns(\''+k+'\')"><b>'+(S.ins[k]?'✓ ':'')+v.n+' — '+v.cost+' € mesačne</b><small>'+v.d+(k==='auto'&&!S.car?' · nemáš auto':'')+'</small></button>').join(''));
+}
+function toggleIns(k){ S.ins[k]=!S.ins[k]; pushLog((S.ins[k]?'Uzavrel':'Zrušil')+' si '+INS[k].n.toLowerCase()+'.'); modalIns(); }
+function moveOut(){
+  if(S.cash+S.save < 1200){ alert('Na kauciu a sťahovanie potrebuješ aspoň 1 200 €.'); return; }
+  spend(1200,'kaucia a sťahovanie');
+  S.withParents=false; S.renting=true; S.rent=RENT_BASE; S.sat+=5;
+  pushLog('Odsťahoval si sa od rodičov. Nájom '+eur(S.rent)+' mesačne.');
+  render();
+}
+function joinDds(){ S.ddsOn=true; S.alloc.dds=10; pushLog('Vstúpil si do III. piliera.'); render(); }
+function modalCourse(){
+  modal('<h2 class="display" style="font-size:24px">Rekvalifikácia</h2>'+
+   '<p>Ročný kurz za 3 000 € a 6 hodín týždenne. Šanca na výrazne vyšší príjem.</p>'+
+   '<button class="opt" onclick="doCourse()"><b>Ísť do toho</b><small>−3 000 €, 70 % šanca na +22 % príjem</small></button>'+
+   '<div class="lesson"><b>Poučenie</b>Investícia do vlastnej kvalifikácie má v prvej polovici kariéry zvyčajne vyšší výnos než akýkoľvek finančný produkt.</div>');
+}
+function doCourse(){
+  if(S.cash+S.save<3000){ alert('Nemáš voľných 3 000 €.'); return; }
+  spend(3000,'kurz'); S.sat-=2;
+  if(rand()<.7){ S.incomeM*=1.22; pushLog('Kurz sa vyplatil — nový príjem '+eur(S.incomeM)+' mesačne.'); }
+  else pushLog('Kurz zatiaľ neviedol k vyššiemu príjmu.');
+  closeModal();
+}
+function modalRepay(){
+  modal('<h2 class="display" style="font-size:24px">Mimoriadna splátka</h2><p class="hint">Splatiť úver s 11 % úrokom je istý výnos 11 %. Žiadna investícia ti taký výnos negarantuje.</p>'+
+   S.loans.map((l,i)=>'<button class="opt" onclick="repay('+i+')"><b>'+l.n+' — zostáva '+eur(l.bal)+'</b><small>úrok '+(l.rate*100).toFixed(1)+' % · splátka '+eur(l.pay)+' mesačne</small></button>').join(''));
+}
+function repay(i){
+  const l = S.loans[i];
+  const avail = S.cash+S.save;
+  const amt = Math.min(l.bal, avail);
+  if(amt<50){ alert('Nemáš voľné peniaze.'); return; }
+  spend(amt,'mimoriadna splátka'); l.bal -= amt;
+  S.loans = S.loans.filter(x=>x.bal>1);
+  pushLog('Mimoriadne si splatil '+eur(amt)+' z úveru.');
+  closeModal();
+}
+
+/* ============================================================
+   TOK HRY
+============================================================ */
+function playYear(){
+  S.rep = resolveYear();
+  const e = (rand() < .72) ? drawEvent() : null;
+  if(e){
+    S.curEvent = e; S.phase='event';
+  } else {
+    S.evMsg = 'Pokojný rok bez väčších prekvapení.'; S.evLesson = null; S.phase='summary';
+  }
+  render();
+}
+function chooseOpt(i){
+  const e = S.curEvent;
+  S.seen[e.id] = (S.seen[e.id]||0)+1;
+  const msg = e.opts[i].f(S);
+  S.evMsg = '<b>'+e.tag+':</b> '+msg;
+  S.evLesson = e.lesson;
+  pushLog(msg);
+  S.sat = clamp(S.sat,5,100);
+  S.phase='summary';
+  render();
+}
+function nextYear(){
+  S.hist.push({age:S.age, nw:netWorth(), ev:!!S.curEvent});
+  S.curEvent=null;
+  S.age++; S.year++;
+  if(S.age>65){ endGame(); return; }
+  S.phase='plan';
+  render();
+}
+
+/* ============================================================
+   ZÁVER
+============================================================ */
+const RUNS = [];   // história odohratých životov v tomto sedení
+function endGame(){
+  const nw = netWorth();
+  const real = nw / S.infl;
+  const pass = passiveIncome();
+  const need = monthlyCosts();
+  const pension = (S.biz ? .28 : S.freelancer ? .32 : (S.role==='policajt' ? .55 : .45)) * S.incomeM;
+  const ratio = (pass+pension)/need;
+
+  let grade='F', verdict='';
+  if(real>600000 && ratio>1.3){grade='A+';verdict='Finančná sloboda s rezervou. Peniaze pracujú za teba a nemusíš sa spoliehať na štát.';}
+  else if(real>350000 && ratio>1){grade='A';verdict='Dôchodok bez obáv. Zvládol si to, čo väčšina ľudí nezvládne.';}
+  else if(real>180000 && ratio>.8){grade='B';verdict='Solídny výsledok. Máš vankúš, ale životný štýl budeš musieť mierne pritiahnuť.';}
+  else if(real>70000){grade='C';verdict='Prežiješ, ale budeš odkázaný hlavne na štátny dôchodok.';}
+  else if(real>0){grade='D';verdict='Za 47 rokov práce takmer žiadny majetok. Peniaze prešli cez ruky a odišli.';}
+  else {grade='F';verdict='Končíš v mínuse. Dlhy prežili aj kariéru.';}
+
+  const lessons=[];
+  const R0 = ROLES[S.startRole], R1 = ROLES[S.role];
+  if(S.startRole !== S.role) lessons.push('Kariéru si začal ako '+R0.n.toLowerCase()+' a skončil ako '+R1.n.toLowerCase()+'. Zmena odboru ťa krátkodobo stála, dlhodobo posunula tvoj strop.');
+  else lessons.push('Celý život si zostal pri jednej profesii ('+R1.n.toLowerCase()+', úroveň '+LEVELS[S.level].toLowerCase()+'). Tvoj konečný príjem '+eur(S.incomeM)+' je '+Math.round(S.incomeM/(R1.net*(S.freelancer?1.35:1)*S.infl)*100)+' % nástupnej mzdy v reálnych cenách.');
+  if(S.rentals.length) lessons.push('Skončil si s '+S.rentals.length+' prenajímaným '+(S.rentals.length===1?'bytom':(S.rentals.length<5?'bytmi':'bytmi'))+' v hodnote '+eur(rentalsValue())+', z toho tvoj podiel je '+eur(rentalsValue()-rentalsDebt())+'. Nájomníci ti splatili podstatnú časť ceny.');
+  if(S.biz) lessons.push('Vlastníš firmu v hodnote '+eur(S.biz.value)+' — z vloženého kapitálu '+eur(S.biz.capital)+'. Nezabudni, že tento majetok treba niekomu predať, aby z neho bol dôchodok.');
+  if(S.kids>0) lessons.push('Vychoval si '+S.kids+' '+(S.kids===1?'dieťa':(S.kids<5?'deti':'detí'))+'. To je zhruba '+eur(S.kids*60000)+' v dnešných cenách — a jediná položka v tejto tabuľke, ktorú nikto nepočíta ako stratu.');
+  if(S.stats.scam) lessons.push('Naletel si na podvod. Spoločný znak všetkých: časový nátlak, garancia výnosu, alebo prosba o údaje. Register NBS a tri sekundy váhania by ťa stáli menej.');
+  if(S.stats.crisisSold) lessons.push('Predal si investície počas prepadu. Tým si dočasnú stratu premenil na trvalú.');
+  if(S.stats.feesPaid>15000) lessons.push('Na úrokoch a poplatkoch si zaplatil '+eur(S.stats.feesPaid)+'. To je cena za nakupovanie z požičaných peňazí.');
+  if(!S.fiAge) lessons.push('Nikdy si nedosiahol bod, kedy by pasívny príjem pokryl tvoje výdavky.');
+  else lessons.push('Finančnú nezávislosť si dosiahol vo veku '+S.fiAge+' rokov.');
+  if(S.stats.invested>0) lessons.push('Celkovo si investoval '+eur(S.stats.invested)+' a na konci máš '+eur(S.inv+S.dds)+'. Rozdiel je práca zloženého úročenia.');
+  if(S.lifestyle==='luxusny'||S.lifestyle==='pohodlny') lessons.push('Držal si vyšší životný štýl — to je legitímna voľba, ale zaplatil si za ňu majetkom, nie príjmom.');
+
+  RUNS.push({seed:S.seed, role:ROLES[S.startRole].n, grade, real:Math.round(nw/S.infl), pass:Math.round(passiveIncome()), sat:Math.round(S.sat), scams:S.stats.scam?1:0});
+
+  const goalsRows = [
+    ['Vlastné bývanie do 40', S.goals.home? '✓ vek '+S.goals.home : '✗'],
+    ['Rezerva 6 mesiacov do 50', S.goals.reserve? '✓ vek '+S.goals.reserve : '✗'],
+    ['Finančná nezávislosť do 65', S.fiAge? '✓ vek '+S.fiAge : '✗ (pasívny príjem '+eur(passiveIncome())+' z potrebných '+eur(monthlyCosts()+monthlyDebt()-rentalsPay())+')']
+  ];
+
+  const runsTable = RUNS.length>1 ?
+    '<div class="card"><h3 style="margin-top:0">Porovnanie tvojich životov</h3>'+
+    '<p class="hint" style="margin-bottom:8px">Autori podobných hier merajú: druhé odohranie toho istého scenára dopadne v priemere výrazne lepšie. Nie je to šťastie — sú to skúsenosti.</p>'+
+    '<div class="rows">'+RUNS.map((r,i)=>'<div><span>'+(i+1)+'. život · '+r.role+' · seed '+r.seed+'</span><span>'+r.grade+' · '+eur(r.real)+' · pasívny príjem '+eur(r.pass)+'/mes.'+(r.scams?' · naletel na podvod':'')+'</span></div>').join('')+'</div></div>' : '';
+
+  const debrief =
+    '<div class="card"><h3 style="margin-top:0">Debrief — 5 otázok, ktoré z hry spravia lekciu</h3>'+
+    '<div class="rows" style="font-size:13.5px">'+
+    [['1.','Aký pasívny príjem si vybudoval? ('+eur(passiveIncome())+' mesačne oproti výdavkom '+eur(monthlyCosts())+')'],
+     ['2.','Ktoré jedno rozhodnutie ti najviac pomohlo? Ktoré najviac uškodilo?'],
+     ['3.','Kúpil si niečo, čo vyzeralo ako investícia a nebolo? (novostavba, hotel, lízing...)'],
+     ['4.','Koľko by si v skutočnom živote potreboval mesačne, aby si nemusel chodiť do práce? Spočítaj si to teraz.'],
+     ['5.','Čo z tejto hry urobíš tento mesiac naozaj?']
+    ].map(([a,b])=>'<div><span style="min-width:20px">'+a+'</span><span style="text-align:left;flex:1;color:var(--paper)">'+b+'</span></div>').join('')+'</div>'+
+    '<p class="hint" style="margin-top:10px">Otázka 4 je najdôležitejšia — prevádza hru do tvojej reality. Odpoveď na ňu je suma, ktorú má tvoj majetok raz platiť.</p></div>';
+
+  $('screen-game').hidden = true;
+  $('screen-end').hidden = false;
+  $('screen-end').innerHTML =
+   '<div class="card"><span class="eyebrow">Uzávierka života · vek 65 · seed '+S.seed+'</span>'+
+   '<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin:10px 0 6px"><div class="grade">'+grade+'</div>'+
+   '<div style="flex:1;min-width:240px"><h2 class="display" style="font-size:26px">'+eur(nw)+'</h2><p class="eyebrow">v dnešných cenách '+eur(real)+'</p><p class="lead" style="margin:6px 0 0">'+verdict+'</p></div></div>'+
+   '<div class="rows" style="margin-top:14px">'+
+   [['Čistý majetok', eur(nw)],
+    ['To isté v dnešných cenách', eur(real)+'  (inflácia zdvihla ceny '+S.infl.toFixed(1).replace('.',',')+'×)'],
+    ['Investičné portfólio a III. pilier', eur(S.inv+S.dds)],
+    ['Núdzová rezerva', eur(S.save+S.cash)],
+    [S.homeType==='dom'?'Rodinný dom':'Vlastné bývanie', S.home?eur(S.home):'—'],
+    ['Zostávajúce dlhy', eur(S.mortgage+S.loans.reduce((a,l)=>a+l.bal,0))],
+    ['Mesačný pasívny príjem (výber 4 %)', eur(pass)],
+    ['Odhad štátneho dôchodku', eur(pension)],
+    ['Tvoje mesačné výdavky', eur(need)],
+    ['Krytie výdavkov po 65', Math.round(ratio*100)+' %'],
+    ['Investičné byty ('+S.rentals.length+')', S.rentals.length? eur(rentalsValue()-rentalsDebt()) : '—'],
+    ['Hodnota firmy', S.biz? eur(S.biz.value) : '—'],
+    ['Posledná pozícia', ROLES[S.role].n+' · '+LEVELS[S.level]],
+    ['Spokojnosť so životom', Math.round(S.sat)+' / 100'],
+    ['Zaplatené úroky a poplatky', eur(S.stats.feesPaid)]
+   ].map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+   '<h3 style="margin-top:16px">Životné ciele</h3><div class="rows">'+goalsRows.map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
+   '<div class="lesson" style="margin-top:16px"><b>Čo ťa tento život naučil</b>'+lessons.map(l=>'<div style="margin-bottom:4px">· '+l+'</div>').join('')+'</div>'+
+   '<div class="btn-row"><button class="btn-main" onclick="location.reload()">Skúsiť iný život</button>'+
+   '<button onclick="replaySameSeed()">Rovnaký seed, iné rozhodnutia</button></div></div>'+
+   debrief + runsTable +
+   '<div class="card"><h3 style="margin-top:0">Celý denník</h3><div class="log" style="max-height:400px">'+
+   S.log.slice().reverse().map(l=>'<p><span class="y">'+l.y+'</span> <b>'+l.t+'</b></p>').join('')+'</div></div>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function replaySameSeed(){
+  const seed = S.seed, sc = SCENARIOS.find(x=>x.id===S.scen), rk = S.startRole;
+  $('screen-end').hidden = true; $('screen-end').innerHTML='';
+  $('screen-game').hidden = false;
+  newGame(sc, seed, rk); render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============================================================
+   ŠTART
+============================================================ */
+$('seedInput').value = Math.floor(Math.random()*999999);
+let pickedScen = null;
+function renderScenarios(){
+  $('scenarios').innerHTML = SCENARIOS.map((s,i)=>
+    '<button onclick="chooseScen('+i+')" style="'+(pickedScen===i?'border-color:var(--gold)':'')+'"><b>'+s.n+(pickedScen===i?' ✓':'')+'</b><small>Štart v '+s.age+' rokoch · hotovosť '+eur(s.cash)+(s.debt?' · dlh '+eur(s.debt):'')+' · '+(s.edu===0?'stredná škola':'vysoká škola')+'<br><br>'+s.d+'</small></button>').join('');
+}
+function chooseScen(i){
+  pickedScen = i;
+  renderScenarios();
+  const sc = SCENARIOS[i];
+  const list = Object.entries(ROLES).filter(([k,r]) => r.edu <= sc.edu);
+  $('roles').innerHTML =
+   '<h3>Čím budeš</h3>'+
+   '<p class="hint" style="margin-bottom:10px">Čisté mesačné mzdy pri nástupe v cenách roku 2026. Priemerná čistá mzda na Slovensku je zhruba 1 250 €. Strop je hranica, po ktorú sa dá v pozícii vypracovať — dá sa posunúť len zmenou odboru alebo kvalifikácie.</p>'+
+   '<div class="scen">'+ list.map(([k,r])=>
+     '<button onclick="start(\''+k+'\')"><b>'+r.n+'</b><small><span class="num acc">'+eur(r.net*(sc.freelance?1.35:1))+'</span> čistého na nástupe · strop '+eur(r.net*r.cap*(sc.freelance?1.35:1))+
+     '<br>riziko prepúšťania '+(r.lay*100).toFixed(1)+' % ročne'+(r.sd>.08?' · kolísavý príjem':'')+'<br><br>'+r.d+'</small></button>').join('')+'</div>'+
+   (sc.edu===0 ? '<p class="hint" style="margin-top:10px">Pozície pre vysokoškolákov (lekár, inžinier, IT, učiteľ) máš zamknuté — počas hry si vieš doplniť vysokú školu popri práci.</p>':'')+
+   (sc.edu===1 ? '<p class="hint" style="margin-top:10px">Pozíciu lekára si vyberáš len tu — vyžaduje šesťročné štúdium medicíny, ktoré si už absolvoval.</p>':'');
+  $('roles').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+renderScenarios();
+
+function start(roleKey){
+  const seed = parseInt($('seedInput').value) || 1;
+  newGame(SCENARIOS[pickedScen], seed, roleKey);
+  $('screen-start').hidden = true;
+  $('screen-game').hidden = false;
+  render();
+}
+</script>
+<script type="module" src="js/doplnky.js"></script>
+</body>
+</html>
