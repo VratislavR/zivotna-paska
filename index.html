@@ -126,6 +126,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:22px}
 /* ---------- záver ---------- */
 .grade{font-family:var(--display);font-size:clamp(60px,16vw,120px);line-height:.85;color:var(--gold)}
 /* ---------- ovládanie: celá obrazovka, hudba, návod ---------- */
+.autori{margin-top:32px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
+.autori a{color:var(--gold)}
 .controls{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
 .controls button{padding:6px 10px;font-size:13px}
 .controls button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
@@ -201,6 +203,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:22px}
 
   <!-- ZÁVER -->
   <section id="screen-end" hidden></section>
+  <footer class="autori">Autori hry: <b>Ing. Vratislav Režo, PhD.</b> a <a href="https://www.anitaklimkova.sk/" target="_blank" rel="noopener"><b>Mgr. Anita Klimková</b></a></footer>
 </div>
 <div id="modal-root"></div>
 

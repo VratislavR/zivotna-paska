@@ -6,6 +6,10 @@ a znášaš dôsledky udalostí – porucha auta, strata práce, dedičstvo, pre
 
 **Hrať:** https://vratislavr.github.io/zivotna-paska/ (po zapnutí GitHub Pages)
 
+## Autori
+
+Ing. Vratislav Režo, PhD. a [Mgr. Anita Klimková](https://www.anitaklimkova.sk/)
+
 ## Ovládanie
 
 - **? Návod** – interaktívny návod; na úvodnej obrazovke vysvetlí výber štartu, v hre hraciu obrazovku. Pri prvej návšteve sa spustí sám.
