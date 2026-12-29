@@ -4,13 +4,15 @@ export const KROKY_START = [
   { sel: null, nazov: 'Vitaj v Životnej páske', text: 'Finančný simulátor pre dospelých v slovenských reáliách 2026. Prežiješ celý pracovný život od štartu až po <b>65 rokov</b>. Každé kolo je <b>jeden rok</b>: rozdelíš prebytok, urobíš veľké rozhodnutia a potom ťa zastihnú udalosti.' },
   { sel: '#scenarios', nazov: 'Štart do života', text: 'Vyber si východiskovú situáciu – s akým vzdelaním, vekom a zázemím začínaš. Od toho závisí, aké povolania máš k dispozícii.' },
   { sel: '#seedInput', nazov: 'Seed – rovnaký život znova', text: 'Rovnaké číslo = rovnaké udalosti aj výnosy trhu. Zahraj si ten istý život dvakrát s inou stratégiou a porovnaj výsledok.' },
-  { sel: '.controls', nazov: 'Ovládanie', text: '<b>? Návod</b> spustí tento návod znova (v hre vysvetlí hraciu obrazovku). <b>♪ Hudba</b> zapne podmazovú hudbu, <b>⛶</b> prepne na celú obrazovku. Teraz si vyber štart a povolanie.' },
+  { sel: '.controls', nazov: 'Ovládanie', text: '<b>i</b> otvorí informácie a nápovedu so všetkými pojmami. <b>? Návod</b> spustí tento návod znova (v hre vysvetlí hraciu obrazovku). <b>♪ Hudba</b> zapne podmazovú hudbu, <b>⛶</b> prepne na celú obrazovku. Teraz si vyber štart a povolanie.' },
 ];
 export const KROKY_HRA = [
   { sel: '.ribbon', nazov: 'Životná páska', text: 'Vývoj tvojho <b>čistého majetku</b> od štartu po 65 rokov. Červené bodky sú udalosti. Prerušovaná čiara je nula – pod ňou máš viac dlhov než majetku.' },
   { sel: '#kpis', nazov: 'Kľúčové čísla', text: '<b>Rezerva</b> v mesiacoch výdavkov (cieľ 3–6), <b>investície</b>, <b>dlhy</b>, koľko ti mesačne <b>zostáva</b>, <b>pasívny príjem</b> (4 % z majetku ročne) a <b>spokojnosť</b> – lebo život nie je len o číslach.' },
   { sel: '#stage', nazov: 'Priebeh roka', text: 'Tu sa odohráva rok: tipy na čo si dať pozor, tlačidlo <b>Prežiť rok</b>, potom <b>udalosť</b> s voľbou a nakoniec <b>ročná uzávierka</b> s poučením.' },
-  { sel: '#budget', nazov: 'Rozpočet a veľké rozhodnutia', text: 'Posuvníkmi rozdeľ mesačný prebytok medzi <b>rezervu</b>, <b>investície</b> a III. pilier – zvyšok minieš na život. Nižšie sú veľké rozhodnutia: bývanie, auto, rodina, práca, podnikanie, poistenie, splácanie úverov.' },
+  { sel: '#freebar', nazov: 'Rozpočet – prebytok', text: 'Posuvníkmi rozdeľ mesačný prebytok medzi <b>rezervu</b>, <b>investície</b> a III. pilier. Farebný pás ukazuje pomer, červená časť sa minie na život.' },
+  { sel: '#zivot', nazov: 'Výdavky na život a zlozvyky', text: '<b>Životný štýl</b> a <b>míňanie na seba</b> zvyšujú spokojnosť, ale aj mesačné výdavky. <b>Zlozvyky</b> – fajčenie, alkohol, hazard – stoja peniaze každý mesiac a časom škodia zdraviu aj rozpočtu. Skús, čo urobia s tvojou páskou.' },
+  { sel: '#budget .chips', nazov: 'Veľké rozhodnutia', text: 'Bývanie, auto, rodina, práca, investičné byty, portfólio, poistenia, finančný poradca, III. pilier, rekvalifikácia a splácanie úverov.' },
   { sel: '#assets', nazov: 'Súvaha', text: 'Čo vlastníš a čo dlhuješ. Rozdiel je čistý majetok, ktorý kreslí páska hore.' },
   { sel: '#log', nazov: 'Denník', text: 'Záznam všetkého, čo sa stalo. Keď nevieš, prečo sa zmenili peniaze, pozri sem.' },
   { sel: null, nazov: 'Ciele', text: 'Vlastné bývanie do 40, rezerva do 50, <b>finančná nezávislosť do 65</b>. Na konci dostaneš hodnotenie celého života. Veľa šťastia!' },

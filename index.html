@@ -131,6 +131,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:22px}
 .controls{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
 .controls button{padding:6px 10px;font-size:13px}
 .controls button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.napoveda h3{color:var(--gold);margin:14px 0 4px}
+.napoveda p{margin:0 0 6px}
+#btn-info{font-family:var(--display);min-width:32px}
 .navod{position:fixed;inset:0;z-index:100}
 .navod-svetlo{position:absolute;border-radius:var(--r);box-shadow:0 0 0 9999px rgba(6,16,14,.82),0 0 0 2px var(--gold) inset;transition:all .35s cubic-bezier(.3,.8,.3,1);pointer-events:none}
 .navod-bublina{position:absolute;width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--muted);border-radius:var(--r);padding:16px 18px;box-shadow:0 20px 60px #0008;transition:left .35s,top .35s}
@@ -150,6 +153,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:22px}
     <div>
       <div class="stamp" id="stamp">finančný simulátor · slovenské reálie 2026</div>
       <div class="controls">
+        <button id="btn-info" aria-label="Informácie a nápoveda" title="Informácie a nápoveda">i</button>
         <button id="btn-navod" title="Spustiť návod">? Návod</button>
         <button id="btn-hudba" aria-pressed="false" title="Zapnúť alebo vypnúť hudbu">♪ Hudba</button>
         <button id="btn-cela" aria-pressed="false" aria-label="Celá obrazovka" title="Celá obrazovka">⛶</button>
@@ -301,10 +305,11 @@ function newGame(scen, seed, roleKey){
     car: scen.id==='zv' ? {v:7000} : null,
     partner:false, kids:0, renting:true, withParents: scen.id==='ss', rent:RENT_BASE,
     alloc:{save:40, inv:30, dds:0},
+    spend:{self:0, smoke:0, bet:0}, smokeYrs:0, betYrs:0,
     sat:62, infl:1, unemployed:0, temps:[],
     fiAge:null, hist:[], log:[], seen:{}, evCount:0,
     goals:{home:null, reserve:null},
-    stats:{invested:0, saved:0, feesPaid:0, worstYear:0, crisisSold:false, scam:false}
+    stats:{invested:0, saved:0, feesPaid:0, worstYear:0, crisisSold:false, scam:false, vice:0, betWin:0}
   };
   S.hist.push({age:S.age, nw:netWorth(), k:0, ev:null});
   pushLog('Začína sa. Vek ' + S.age + ', pozícia: ' + R.n + ', čistý príjem ' + eur(S.incomeM) + ' mesačne.');
@@ -333,6 +338,7 @@ function monthlyCosts(){
   c += S.withParents ? PARENTS : (S.renting ? S.rent : homeMaint());
   if(S.car) c += CAR_RUN + (S.ins.auto ? INS.auto.cost : 24);
   for(const k of ['home','life','resp']) if(S.ins[k]) c += INS[k].cost;
+  c += S.spend.self + S.spend.smoke + S.spend.bet;
   return c * S.infl;
 }
 function monthlyIncome(){
@@ -756,6 +762,7 @@ function resolveBiz(){
 }
 
 function emergencyCuts(){
+  if(S.spend.self>0){ S.spend.self = 0; S.sat -= 3; pushLog('Peniaze prestali stačiť — zrušil si míňanie na seba.'); return; }
   const order = ['luxusny','pohodlny','bezny','skromny'];
   const i = order.indexOf(S.lifestyle);
   if(i < order.length-1){
@@ -862,6 +869,27 @@ function resolveYear(){
   rep.infl = infl;
 
   if(S.unemployed>0) S.unemployed = Math.max(0, S.unemployed-12);
+
+  // míňanie na seba a zlozvyky (rand() sa volá len pri zlozvykoch, aby seed bez nich dával rovnaký život)
+  const sp = S.spend;
+  if(sp.self>0) S.sat += Math.min(3, Math.sqrt(sp.self/40));
+  if(sp.smoke>0){
+    S.smokeYrs++; S.stats.vice += sp.smoke*12*S.infl;
+    S.sat += S.smokeYrs<8 ? .4 : -.8;
+    if(rand() < Math.min(.3, .006*S.smokeYrs*sp.smoke/60)){
+      const c = rnd(900,3500)*S.infl; spend(c,'liečba'); S.sat -= 6; S.incVar *= .9;
+      pushLog('Zdravotné problémy po '+S.smokeYrs+' rokoch fajčenia a pitia: liečba '+eur(c)+', PN a nižší príjem.');
+    }
+  }
+  if(sp.bet>0){
+    S.betYrs++;
+    const staked = sp.bet*12*S.infl, back = rand()<.03 ? staked*rnd(3,8) : staked*rnd(0,.9);
+    S.save += back; S.stats.vice += staked; S.stats.betWin += back;
+    S.sat += back>staked ? 2 : -.5;
+    if(back>staked) pushLog('Výhra v stávkach: '+eur(back)+'. Presne takéto výhry držia ľudí pri hazarde.');
+    rep.bet = back - staked;
+    if(rand()<.25){ sp.bet = Math.min(500, Math.round(sp.bet*1.25/10)*10); pushLog('Hazard ťa vťahuje — stávky si zvýšil na '+eur(sp.bet)+' mesačne.'); }
+  }
 
   // spokojnosť
   const rm = reserveMonths();
@@ -992,7 +1020,7 @@ function renderStage(){
       ['Do III. piliera', r.toDds?eur(r.toDds)+(r.taxBonus?' (+'+eur(r.taxBonus)+' daňový bonus)':''):'—'],
       ['Výnos portfólia', pct(r.mkt)+'  ('+(r.invGain>=0?'+':'−')+eur(Math.abs(r.invGain))+')'],
       ['Inflácia', pct(r.infl)]
-    ];
+    ].concat(r.bet!==undefined? [['Hazard (výhry − stávky)', (r.bet>=0?'+':'−')+eur(Math.abs(r.bet))]] : []);
     st.innerHTML = '<span class="event-tag">Ročná uzávierka '+S.year+'</span>'+
       '<h2 class="display">Rok je za tebou</h2>'+
       '<div class="rows" style="margin-top:10px">'+rowsHtml.map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div>'+
@@ -1017,6 +1045,14 @@ function renderBudget(){
    (S.ddsOn? sliderHtml('dds','III. pilier (daňová úľava do 180 €)') : '') +
    '<p class="hint">Zvyšok ide na bežné míňanie — zvyšuje spokojnosť, nie majetok.</p>'+
 
+   '<div id="zivot"><h3>Mesačné výdavky na život</h3>'+
+   '<p class="hint" style="margin-bottom:10px">Sumy v dnešných cenách. Zvyšujú výdavky každý mesiac — aj vtedy, keď nič nezostáva.</p>'+
+   lifeSliderHtml()+
+   spendSliderHtml('self','Míňanie na seba (oblečenie, zážitky, technika)',400,10)+
+   spendSliderHtml('smoke','Zlozvyk: fajčenie a alkohol',300,10)+
+   spendSliderHtml('bet','Zlozvyk: hazard a stávky',500,10)+
+   (S.spend.smoke||S.spend.bet ? '<p class="hint neg">Zlozvyky ťa stoja '+eur((S.spend.smoke+S.spend.bet)*12*S.infl)+' ročne. Fajčenie a pitie časom poškodzuje zdravie, hazard sa rád zvyšuje sám.</p>' : '')+'</div>'+
+
    '<h3>Veľké rozhodnutia</h3><div class="chips">'+
    (S.withParents ? '<button class="chip" onclick="moveOut()">Odsťahovať sa od rodičov</button>' : '')+
    (S.renting ? '<button class="chip" onclick="modalHome()">Kúpiť vlastné bývanie</button>' : '<button class="chip" onclick="modalSellHome()">Predať '+(S.homeType==='dom'?'dom':'byt')+'</button>')+
@@ -1024,7 +1060,6 @@ function renderBudget(){
    '<button class="chip" onclick="modalJob()">'+(S.biz? 'Firma: '+S.biz.n : 'Práca: '+ROLES[S.role].n)+'</button>'+
    '<button class="chip" onclick="modalFamily()">Rodina'+(S.partner?(S.kids?' · '+S.kids+' deti':' · partner'):'')+'</button>'+
    '<button class="chip" onclick="modalRental()">Investičné byty'+(S.rentals.length?' ('+S.rentals.length+')':'')+'</button>'+
-   '<button class="chip" onclick="modalLifestyle()">Životný štýl: '+LIFESTYLE[S.lifestyle].n+'</button>'+
    '<button class="chip" onclick="modalRisk()">Portfólio: '+RISK[S.risk].n+'</button>'+
    '<button class="chip" onclick="modalIns()">Poistenia</button>'+
    '<button class="chip" onclick="modalAdvisor()" style="border-color:var(--gold);color:var(--gold)">☰ Finančný poradca</button>'+
@@ -1032,6 +1067,16 @@ function renderBudget(){
    '<button class="chip" onclick="modalCourse()">Rekvalifikácia (3 000 €)</button>'+
    (S.loans.length? '<button class="chip" onclick="modalRepay()">Mimoriadne splatiť úver</button>':'')+
    '</div>';
+}
+const LIFE_ORDER = ['skromny','bezny','pohodlny','luxusny'];
+function lifeSliderHtml(){
+  const L = LIFESTYLE[S.lifestyle];
+  return '<div class="slider-row"><label>Životný štýl (jedlo, domácnosť, voľný čas)<span class="v">'+L.n+' · '+eur(L.cost*S.infl*(S.partner?1.62:1))+'</span></label>'+
+    '<input type="range" min="0" max="3" step="1" value="'+LIFE_ORDER.indexOf(S.lifestyle)+'" aria-label="Životný štýl" onchange="S.lifestyle=LIFE_ORDER[this.value];pushLog(\'Zmenil si životný štýl na: \'+LIFESTYLE[S.lifestyle].n+\'.\');render()"></div>';
+}
+function spendSliderHtml(k,label,max,step){
+  return '<div class="slider-row"><label>'+label+'<span class="v" id="v_sp_'+k+'">'+eur(S.spend[k])+'</span></label>'+
+    '<input type="range" min="0" max="'+max+'" step="'+step+'" value="'+S.spend[k]+'" aria-label="'+label+'" oninput="$(\'v_sp_'+k+'\').textContent=eur(+this.value)" onchange="S.spend.'+k+'=+this.value;render()"></div>';
 }
 function sliderHtml(k,label){
   return '<div class="slider-row"><label>'+label+'<span class="v" id="v_'+k+'">'+S.alloc[k]+' %</span></label>'+
@@ -1523,12 +1568,6 @@ function advisorAct(i){
   render(); modalAdvisor();
 }
 
-function modalLifestyle(){
-  modal('<h2 class="display" style="font-size:24px">Životný štýl</h2><p class="hint">Určuje bežné mesačné výdavky. Vyšší štýl znamená vyššiu spokojnosť, ale menší priestor na sporenie.</p>'+
-   Object.entries(LIFESTYLE).map(([k,v])=>
-    '<button class="opt" onclick="setLifestyle(\''+k+'\')"><b>'+v.n+(k===S.lifestyle?' ✓':'')+'</b><small>'+eur(v.cost*S.infl*(S.partner?1.62:1))+' mesačne bez bývania a áut</small></button>').join(''));
-}
-function setLifestyle(k){ S.lifestyle=k; pushLog('Zmenil si životný štýl na: '+LIFESTYLE[k].n+'.'); closeModal(); }
 function modalRisk(){
   modal('<h2 class="display" style="font-size:24px">Investičné portfólio</h2><p class="hint">Vyšší očakávaný výnos znamená hlbšie prepady po ceste. Rozhoduj podľa toho, koľko rokov máš do dôchodku.</p>'+
    Object.entries(RISK).map(([k,v])=>
@@ -1644,6 +1683,7 @@ function endGame(){
   if(!S.fiAge) lessons.push('Nikdy si nedosiahol bod, kedy by pasívny príjem pokryl tvoje výdavky.');
   else lessons.push('Finančnú nezávislosť si dosiahol vo veku '+S.fiAge+' rokov.');
   if(S.stats.invested>0) lessons.push('Celkovo si investoval '+eur(S.stats.invested)+' a na konci máš '+eur(S.inv+S.dds)+'. Rozdiel je práca zloženého úročenia.');
+  if(S.stats.vice>1000) lessons.push('Na zlozvykoch si minul '+eur(S.stats.vice)+(S.stats.betWin?', z hazardu sa ti vrátilo '+eur(S.stats.betWin):'')+'. Investované by tieto peniaze s výnosom narástli niekoľkonásobne.');
   if(S.lifestyle==='luxusny'||S.lifestyle==='pohodlny') lessons.push('Držal si vyšší životný štýl — to je legitímna voľba, ale zaplatil si za ňu majetkom, nie príjmom.');
 
   RUNS.push({seed:S.seed, role:ROLES[S.startRole].n, grade, real:Math.round(nw/S.infl), pass:Math.round(passiveIncome()), sat:Math.round(S.sat), scams:S.stats.scam?1:0});

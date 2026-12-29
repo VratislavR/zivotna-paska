@@ -1,6 +1,7 @@
 // Doplnky k pôvodnej hre: návod, celá obrazovka, podmazová hudba. Pôvodný skript v index.html sa nemení.
 import { navod, KROKY_START, KROKY_HRA } from './navod.js';
 import { zapni, vypni } from './hudba.js';
+import { NAPOVEDA } from './napoveda.js';
 
 const $ = id => document.getElementById(id);
 const vHre = () => !$('screen-game').hidden;
@@ -19,6 +20,19 @@ window.start = roleKey => {
   if (pamat('zp-hudba') !== '0') hudba(true);
   if (!pamat('zp-navod-hra')) { pamat('zp-navod-hra', 1); spusti(KROKY_HRA); }
 };
+
+// informácie a nápoveda (vlastné okno: pôvodné closeModal() volá render(), ktoré na úvodnej obrazovke nemá stav hry)
+$('btn-info').addEventListener('click', () => {
+  const okno = document.createElement('div');
+  okno.className = 'backdrop';
+  okno.innerHTML = '<div class="modal napoveda" role="dialog" aria-modal="true">' + NAPOVEDA + '<div class="btn-row"><button>Zavrieť</button></div></div>';
+  const zavri = () => { okno.remove(); removeEventListener('keydown', esc); $('btn-info').focus(); };
+  const esc = e => { if (e.key === 'Escape') zavri(); };
+  okno.addEventListener('click', e => { if (e.target === okno || e.target.closest('.btn-row button')) zavri(); });
+  addEventListener('keydown', esc);
+  document.body.append(okno);
+  okno.querySelector('.btn-row button').focus();
+});
 
 // hudba
 function hudba(on) {
